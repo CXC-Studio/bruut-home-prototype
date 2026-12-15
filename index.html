@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0A0D10">
 <meta name="robots" content="noindex,nofollow">
-<title>BRUUT · Home and every page behind it (pages-v3)</title>
+<title>BRUUT · the workout logger, from Start to Done (logger-v1)</title>
 <!-- BRUUT pages-v3: one motion vocabulary (press · settle · page · sheet · roll · fill · confirm; motion.md), interruptible pages and sheets, Start → workout → Finish, charts drawing in, range morphs, the nav pill. Built on pages-v2: pages-v1 merged + D2 (every key is its own inset object; the record is a line in the list) + the motion vocabulary
      (rolling numbers, the weigh-in ruler, Save → ✓ Saved, the rise; ?rm=1 = Reduce Motion). pages-v1, merged (agents A, B and C). Agent A's Home and router; every tile, row and key opens its page or sheet through BRUUT.open(route, args).
      Routes: why · workout · liftsheet · log · move · swap · edithome · tilemenu (A); steps · water · bodyweight · weighins · b-sheet (B);
@@ -97,6 +97,10 @@ body{--tf:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto
 .toast:not(.on){transition:opacity .16s ease-in,transform 0s .16s}
 @media (prefers-reduced-motion:reduce){.toast,.todaypill{transition:opacity .2s ease-out!important;transform:translate(-50%,0)}.todaypill{transform:none}}
 .rmotion .toast{transition:opacity .2s ease-out!important;transform:translate(-50%,0)}.rmotion .todaypill{transition:opacity .2s ease-out!important;transform:none}
+
+/* logger-v1 · a page under the workout's mini-bar keeps its last line clear of it */
+.lgmini [data-pgcol]::after,.lgmini .pcol::after{content:"";display:block;height:62px}
+.lgpg [data-lgpager]{touch-action:pan-y}
 
 html,body{background:#0A0D10;height:100%;overflow:hidden}
 html:not(.real) body{background:#050607;display:flex;align-items:center;justify-content:center;min-height:100vh}
@@ -356,6 +360,8 @@ const capOff=dv=>{const g=stripGeom(dv);return g.wr==='N7'?-g.capPad:g.wr==='B'?
 /* coach line (C2): the //B mark in the icon column, two lines of 15 at X1, "Why ›" inline at the end; the whole row is the key */
 /* next8: the one-line form is the coach's first sentence (the headline); Why › opens the whole message. A first sentence too long
    for the line still truncates before Why, which never truncates. */
+/* logger-v1: Home's live card reads the running session (src/lg-model.js LG.live); ?scn=live keeps its fixed sample */
+const LV=()=>root.LG&&root.LG.liveOn&&root.BRUUT?root.LG.live(root.BRUUT.ctx):null;
 const HEADLINE=s=>(s.match(/^.*?[.!?](?=\s|$)/)||[s])[0];
 function COACHLINE(dv,d,scn,L=null){const m=MX(dv),free=scn.tier==='free';let txt=OPT.coach===2||OPT.coachTxt?d.coach:HEADLINE(d.coach);
   if(free){const ups=d.lifts.filter(l=>l.up>0);
@@ -384,7 +390,7 @@ function LIFTROWS(dv,d,scn,n,L=null){const m=MX(dv);let h='';
     else if(missed){wc=C.g2;right2=`<span style="font:600 11px/18px ${F};color:${C.g2}">not logged</span>`}
     else if(first){meta=`${l.s} × ${l.r} · start light`}
     else {right2=l.up>0?UP(l.up,dv.se):'';if(future&&d.wk>14)wc=C.g1}
-    if(live&&k===0){meta=`<span style="color:${C.t};font-weight:600">Set 2 of 3</span> · 1 done`;right2=`<span style="display:flex;gap:4px;align-items:center;height:18px;align-self:center">${[1,0,0].map(z=>`<span style="width:7px;height:7px;border-radius:50%;${z?`background:${C.green}`:`box-shadow:inset 0 0 0 1.3px ${C.g2}`}"></span>`).join('')}</span>`}
+    const lv=live?LV():null;if(live&&k===(lv?lv.k:0)){meta=`<span style="color:${C.t};font-weight:600">${lv?lv.setTxt:'Set 2 of 3'}</span> · ${lv?lv.done:1} done`;right2=`<span style="display:flex;gap:4px;align-items:center;height:18px;align-self:center">${(lv?lv.dots:[1,0,0]).map(z=>`<span style="width:7px;height:7px;border-radius:50%;${z?`background:${C.green}`:`box-shadow:inset 0 0 0 1.3px ${C.g2}`}"></span>`).join('')}</span>`}
     const wv=first?`<span data-tap="find" data-hit="44" style="position:relative;font:600 13px/18px ${F};color:${C.t}"><span style="position:absolute;inset:-13px -8px"></span>Find ›</span>`:NUM((future&&d.wk>14?'≈':'')+l.w,dv.se?16:17,'lb',{c:wc,us:11,attr:'data-w'});
     const chipMode=OPT.n7?'n7':OPT.chip;
     /* the change (+5) or the record (Best): a chip. inline: left of the weight on line 1, its centre on the figures' cap centre;
@@ -395,7 +401,7 @@ function LIFTROWS(dv,d,scn,n,L=null){const m=MX(dv);let h='';
     const L1=`<div data-l1row style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span data-name style="font:600 15px/20px ${F};color:${missed?C.g1:C.t};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.n}</span><span style="display:flex;align-items:baseline;gap:8px;flex:none">${chip1?`<span data-chipwrap style="align-self:flex-start;margin-top:${CHIPDY(dv)}px;display:flex">${chip1}</span>`:''}${wv}</span></div>`;
     const L2=`<div data-l2row style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:${chipMode==='n7'?(dv.se?0:1):0}px"><span data-meta style="font:500 13px/18px ${F};color:${C.g2};white-space:nowrap;${TN}">${meta}</span>${right2}</div>`;
     h+=`<div data-row data-tap="lift" data-k="${k}" style="position:relative;display:flex;align-items:center;height:${m.row}px;gap:${rgap.toFixed(3)}px">
-      <span data-ricon style="width:${iw}px;${L?`margin-left:${(-L.goff).toFixed(3)}px;`:''}display:grid;place-items:center;flex:none">${ICON(l.key,iw,live&&k===0?C.t:missed?C.g3:C.g1,l.n)}</span>
+      <span data-ricon style="width:${iw}px;${L?`margin-left:${(-L.goff).toFixed(3)}px;`:''}display:grid;place-items:center;flex:none">${ICON(l.key,iw,live&&k===((LV()||{k:0}).k)?C.t:missed?C.g3:C.g1,l.n)}</span>
       <div style="flex:1;min-width:0">${L1}${L2}</div>
       ${chipB?`<span style="position:absolute;right:0;top:${CHIPBY(dv)}px;display:flex">${chipB}</span>`:''}
       ${k<n-1?`<span data-hair style="position:absolute;left:${hx}px;right:0;bottom:0;height:1px;background:${C.hair}"></span>`:''}
@@ -586,6 +592,8 @@ function WEEKLY(dv,scn,lastWeeks){const m=MX(dv),G=m.G;
   /* pages-v3: a workout finished in the prototype counts like the done scenario's (4 of 6, 58.4k) */
   const st=OPT.finished&&['coach','free','live'].includes(scn.key)?'done':scn.key;const wk={coach:{done:3},free:{done:3},live:{done:3},done:{done:4},rest:{done:5}}[st]||{done:3};
   const vol={coach:{so:44.2},free:{so:44.2},live:{so:44.2},done:{so:58.4},rest:{so:74.6,state:'partial'}}[st]||{};
+  /* logger-v1: a workout finished in the logger adds what was really lifted (the week so far + today's logged sets) */
+  if(OPT.finished&&root.LG&&root.LG.result&&['coach','free','live'].includes(scn.key))vol.so=+(([7,8,9].reduce((a,i)=>a+root.BD.volLb(root.BD.day(i,scn).lifts),0)+root.LG.result.vol)/1000).toFixed(1);
   const hid=OPT.hidden||[],T={volume:()=>T_VOLUME(dv,vol),week:()=>T_WEEK(dv,{done:wk.done,state:wk.done>=4?'kept':'partial'}),bench:()=>T_BENCH(dv),bodyweight:()=>T_BW(dv)};
   let ROWS='',half=[],nrow=0;const flush=()=>{if(!half.length)return;ROWS+=`<div data-call="${['vw','tr','r3'][nrow]||'r'+nrow}" style="margin:${nrow||ROWS?m.gap:12}px ${G}px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:${m.gap}px">${half.map(k=>T[k]()).join('')}</div>`;nrow++;half=[]};
   for(const k of ['volume','week','bench','bodyweight','last5'].filter(k=>!hid.includes(k))){if(k==='last5'){flush();ROWS+=LAST5(dv,scn,lastWeeks)}else{half.push(k);if(half.length===2)flush()}}flush();
@@ -637,7 +645,7 @@ const MOVEI=`<svg width="15" height="14" viewBox="0 0 15 14" style="display:bloc
 /* the day's key as a free pill (no corner is shared with anything) */
 function K1PILL(dv,kind,{hS,hK}){const NEU=`inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2}`;
   if(kind==='start')return STARTKEY(dv,'START',{h:hS});
-  if(kind==='live')return `<div data-start="1" data-tap="start" style="height:${hS}px;border-radius:${hS/2}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;gap:10px;font:800 17px/1 ${F};letter-spacing:.12em;padding-right:1.4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.35)">${PLAY(15)}<span data-slabel style="margin-right:-.12em;position:relative;top:.7px">RESUME</span><span style="width:1px;height:18px;background:rgba(11,15,18,.28);margin:0 2px"></span><span style="font:700 15px/1 ${F};letter-spacing:0;position:relative;top:.5px;${TN}">rest 1:12</span></div>`;
+  if(kind==='live')return `<div data-start="1" data-tap="start" style="height:${hS}px;border-radius:${hS/2}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;gap:10px;font:800 17px/1 ${F};letter-spacing:.12em;padding-right:1.4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.35)">${PLAY(15)}<span data-slabel style="margin-right:-.12em;position:relative;top:.7px">RESUME</span><span style="width:1px;height:18px;background:rgba(11,15,18,.28);margin:0 2px"></span><span data-lglive="rest" style="font:700 15px/1 ${F};letter-spacing:0;position:relative;top:.5px;${TN}">${(()=>{const lv=LV();return lv?(lv.rest?'rest '+lv.rest:lv.setTxt.replace(/ of \d+$/,'').toLowerCase()):'rest 1:12'})()}</span></div>`;
   if(kind==='view')return KEY('View workout',{h:hK,shadow:NEU,attr:'data-key="view"',nudge:.25,trail:`<span style="display:flex;margin-right:-2px">${CHEV(11,C.g1)}</span>`});
   if(kind==='log')return KEY('Log it now',{h:hK,shadow:NEU,attr:'data-key="log"',nudge:-.25});
   if(kind==='anyway')return KEY('Train anyway',{h:hK,shadow:NEU,c:C.g1,attr:'data-key="anyway"'});
@@ -685,7 +693,7 @@ function DAYPAGE(dv,d,scn,{n=null,slack=0,slack2=0,slack3=0}={}){const m=MX(dv),
   if(d.type==='rest'){eyL=`${d.DOW}, ${d.date} · rest`;eyR=rel===0?'Today':relTxt}
   else if(d.st==='done'){eyL=`Done · ${rel===0?'today':relTxt.toLowerCase()}`;eyC=C.green;eyR=`${d.min} min · ${d.sets} sets`;after=DISC(se?20:22)}
   else if(d.st==='missed'){eyL=`Missed · ${d.DOW}, ${d.date}`;eyR=`${d.lifts.length} lifts planned`;after=DASHC(se?20:22,C.g2)}
-  else if(scn.live&&d.today){eyL='Live · started 6:51 PM';eyC=C.redT;eyR='6 lifts · 23 min in'}
+  else if(scn.live&&d.today){const lv=LV();eyL=`Live · started ${lv?lv.started:'6:51 PM'}`;eyC=C.redT;eyR=lv?`${d.lifts.length} lifts · <span data-lglive="min">${lv.min} min in</span>`:'6 lifts · 23 min in'}
   else if(d.today){eyL=scn.first?'Today · workout 1':`Today · workout ${d.num}`;eyR=`6 lifts · about 55 min`}
   else {eyL=`${relTxt} · workout ${d.num}`;eyR=d.wk>14?'planned':'6 lifts · about 55 min'}
   const mins=Math.round(d.lifts.length*9.2/5)*5;eyR=eyR.replace('6 lifts · about 55 min',`${d.lifts.length} lifts · about ${mins} min`).replace('6 lifts · 23 min in',`${d.lifts.length} lifts · 23 min in`);
@@ -1330,7 +1338,7 @@ UI.route('liftsheet',{kind:'sheet',
     const foot=`<div style="display:flex;gap:${m.gap}px">${canSwap?UI.KEY(dv,'Swap',{tap:'swap',h:48,flex:'0 0 112px',icon:UI.SWAPI(14)}):''}${UI.KEY(dv,`${l.n.replace('Triceps ','')} history`,{tap:'full',h:48,flex:'1',trail:`<span style="display:flex;margin-right:-2px">${H.CHEV(11,C.g1)}</span>`})}</div>`;
     return UI.SHEET(dv,{id:'liftsheet',title:l.n,body:target+hist+tiles,foot})},
   on:{full(el,ctx,a){const d=ctx.dayAt(a.day==null?ctx.TODAY:a.day);ctx.open('lift',{key:d.lifts[a.k].key},{closeFirst:true})},
-      swap(el,ctx,a){ctx.open('swap',{day:a.day,k:a.k},{closeFirst:true})}}});
+      swap(el,ctx,a){/* logger-v1: during a workout the swap is the logger's own (today's session, not the plan) */const LG=window.LG;if(LG&&LG.S&&!LG.S.finished&&BRUUT.stack.some(x=>x.name==='session')){const n=ctx.dayAt(a.day==null?ctx.TODAY:a.day).lifts[a.k].n,k=LG.S.lifts.findIndex(x=>x.n===n);if(k>=0){ctx.open('lg-swap',{k},{closeFirst:true});return}}ctx.open('swap',{day:a.day,k:a.k},{closeFirst:true})}}});
 
 /* ---------- swap a lift ---------- */
 const ALTS={bench:[['DB Bench Press','db_bench',55,'Dumbbells · last 55 × 8, Oct 22',1],['Machine Chest Press','machine_chest',120,'Machine · last 120 × 8, Sep 30'],['Push-up','pushup',0,'No kit · new to you']],
@@ -1497,50 +1505,879 @@ UI.route('tilemenu',{kind:'overlay',
       medit(el,ctx){ctx.open('edithome',{},{closeFirst:true})}}});
 })(typeof window!=='undefined'?window:globalThis);
 
-/* ---- src/pg-session.js ---- */
-/* BRUUT pages-v3 · Start → the workout, as far as the handoff (the logger itself is not in this prototype).
-   Start presses in; the workout grows out of the key (it keeps the key's red for its first frames, then becomes the page), the way
-   SwiftUI's zoom navigation transition grows a destination from its source. The first lift's sets can be checked off; Finish turns
-   into ✓ Done, the workout shrinks back into the day's card, and Home shows the finished day (proto.js ctx.home.finish):
-   the week row's day turns emerald, the card becomes the done card, the record's gold line arrives, This week ticks up.
-   The ⌄ key (or a pull down on the header) puts the workout away without finishing; it shrinks back into Start. */
+/* ---- src/lg-model.js ---- */
+/* BRUUT logger-v1 · the workout session: the model behind the logger (no drawing here).
+   One session object (LG.S) holds what the app's WorkoutSession holds: the lifts in order with targets frozen at Start, every set
+   (prefilled from the target), warm-ups, rest, notes, the record, skips, swaps and added lifts. Everything on the logger, the
+   summary, Home's live card, the mini-bar and the Live Activity stills is derived from it, so they always agree.
+   Rules (spec.md §3):
+   - A set is "hit" when it is logged at the target weight or more with the target reps or more. Logged with fewer reps (or a lighter
+     weight) it is "short": it counts for the day and the volume, and the next session repeats the target ("a set short repeats").
+   - Targets are frozen at Start: editing one set never moves the others or the rule; the rule runs again at Finish.
+   - The record is a new best estimated max (Epley, as Home's tile) on a lift; it is marked once, on the first set that makes it.
+   - Rest starts by itself when a set is logged (warm-ups: 1:00; working sets: the lift's rest), never blocks a tap, and is
+     replaced by the next set's rest when the next set is logged early. */
 (function(root){
-const H=root.HOME,UI=root.UI,C=H.C,F=H.F,U=H.U,TN=H.TN;
-const CHECKC=(s,done)=>`<span data-ck style="position:relative;width:${s}px;height:${s}px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 1.8px ${done?C.green:C.g3}">
-  <span data-ckfill style="position:absolute;inset:0;border-radius:50%;background:${C.green};${done?'':'transform:scale(0);'}"></span>
-  <svg width="${s*.62}" height="${s*.62}" viewBox="0 0 14 14" style="position:relative;display:block;overflow:visible"><path data-ckp d="M2.4 7.4l3 3 6.2-6.8" pathLength="1" fill="none" stroke="${C.onGreen}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:1;stroke-dashoffset:${done?0:1}"/></svg></span>`;
-function SETROW(dv,l,k,done,last){return `<div data-setrow="${k}" data-tap="setcheck" data-k="${k}" style="position:relative;height:56px;display:flex;align-items:center;gap:14px">
-  <span style="width:52px;font:600 13px/18px ${F};color:${C.g2};${TN}">Set ${k+1}</span>
-  <span data-setfig style="flex:1;font:700 17px/22px ${U};letter-spacing:-.03em;color:${done?C.g1:C.t};${TN}">${l.w} <span style="font:600 13px/1 ${F};color:${C.g2};letter-spacing:0">lb</span> × ${l.r}</span>
-  <span data-setcheck="${k}" data-hit="44" style="position:relative;width:44px;height:44px;margin-right:-8px;display:grid;place-items:center"><span style="position:absolute;inset:-4px"></span>${CHECKC(28,done)}</span>
-  ${last?'':`<span data-hair style="position:absolute;left:66px;right:0;bottom:0;height:1px;background:${C.hair}"></span>`}</div>`}
+const BD=root.BD,WK=root.WK;
+const LG={};
+const E1=(w,r)=>Math.round(w*(1+r/30));
+/* per lift: how it is loaded, its all-time best before today (for the record), its rule as the three approved settings
+   (rep range · reps to add · weight to add), the coach's and the facts line for today, and what happens next time */
+const META={
+  'Bench Press':{type:'bar',best:[160,5,'Mon, Dec 7'],rule:['5 reps','—','+{+5} {u}'],ruleTxt:'Every set at 5 → +{+5} {u}',
+    coach:'Up {+5} from Monday’s 5, 5, 5 at {160}.',facts:'Every set hit 5 at {160} last time',
+    next:{hit:[170,'All three sets hit 5 at {165}.','Monday'],miss:'until all three reach 5'}},
+  'Incline DB Press':{type:'db',best:[65,8,'Oct 19'],rule:['10 reps','—','next pair, after 2 clean'],ruleTxt:'Every set at 10, twice → next pair',
+    coach:'Up a pair. You got 10, 10, 10 at {55} twice.',facts:'10, 10, 10 twice at {55}',
+    next:{hit:[60,'10, 10, 10 at {60} once. Dumbbells jump a pair, so I want it twice.','Monday'],miss:'until all three reach 10, twice'}},
+  'Cable Fly':{type:'stack',best:[50,10,'Oct 22'],rule:['12 reps','—','+{+5} {u}'],ruleTxt:'Every set at 12 → +{+5} {u}, in turn',
+    coach:'Same {45}. Two lifts move at a time; this one is next.',facts:'Holding · two lifts move per session',
+    next:{hit:[45,'12, 12, 12. Next in line: {50} on Thu, Dec 17.','Monday'],miss:'until all three reach 12'}},
+  'Overhead Press':{type:'bar',best:[100,7,'Oct 15'],rule:['8 reps','—','+{+5} {u}'],ruleTxt:'Every set at 8 → +{+5} {u}, in turn',
+    coach:'Same {95}. It moves once the fly does.',facts:'Holding · two lifts move per session',
+    next:{hit:[95,'8, 8, 8. It goes to {100} on Thu, Dec 17.','Monday'],miss:'until all three reach 8'}},
+  'Lateral Raise':{type:'db',best:[25,10,'Oct 8'],rule:['15 reps','—','next pair'],ruleTxt:'Every set at 15 → next pair, in turn',
+    coach:'Same {20} {u} pair. Fifteen clean reps a set.',facts:'Holding · last time 15, 15, 15',
+    next:{hit:[20,'15, 15, 15. Holding {20} {u} each hand this week.','Monday'],miss:'until all three reach 15'}},
+  'Triceps Pushdown':{type:'stack',best:[70,10,'Oct 22'],rule:['12 reps','—','+{+5} {u}'],ruleTxt:'Every set at 12 → +{+5} {u}, in turn',
+    coach:'Same {65}. Last time 12, 12, 12.',facts:'Holding · last time 12, 12, 12',
+    next:{hit:[65,'12, 12, 12. It goes to {70} on Thu, Dec 17.','Monday'],miss:'until all three reach 12'}}};
+const GENERIC={type:'stack',best:null,rule:['8 reps','—','+{+5} {u}'],ruleTxt:'Every set at target → +{+5} {u}',coach:'Last time’s weight. Hit every set and it moves.',facts:'Same as last time',next:{hit:[null,'Every set hit.','next time'],miss:'until every set hits'}};
+/* lifts the swap and add sheets offer (with what they last were, so they prefill) */
+LG.ALT={
+  'Bench Press':[['Dumbbell Bench Press','db_bench',60,8,1,'last 60 × 8, Oct 15'],['Machine Chest Press','machine_chest',110,10,0,'last 110 × 10, Sep 30'],['Smith Machine Bench','bench',135,5,0,'last 135 × 5, Oct 2'],['Push-up','pushup',0,12,0,'bodyweight · last 3 × 15']],
+  '*':[['Dumbbell Bench Press','db_bench',60,8,1,'last 60 × 8, Oct 15'],['Machine Chest Press','machine_chest',110,10,0,'last 110 × 10, Sep 30'],['Pec Deck','pec_deck',90,12,0,'last 90 × 12, Nov 2'],['Push-up','pushup',0,12,0,'bodyweight']]};
+LG.ADD=[['Dip','dip',25,8,0,'last +25 × 8, Dec 3','Chest · triceps'],['Skull Crusher','skull',55,10,0,'last 55 × 10, Nov 26','Triceps'],['Pec Deck','pec_deck',90,12,0,'last 90 × 12, Nov 2','Chest'],['Push-up','pushup',0,15,0,'bodyweight','Chest'],['Face Pull','face_pull',40,15,0,'last 40 × 15, Dec 8','Shoulders']];
+/* plates: greedy per side (the app's PlateCalculator uses the user's saved plates; these are a standard gym's) */
+LG.PL={lb:[45,35,25,10,5,2.5],kg:[25,20,15,10,5,2.5,1.25]};
+LG.plates=(w,unit='lb',bar=null)=>{bar=bar??(unit==='kg'?20:45);let side=(w-bar)/2;const out=[];if(side<0)return {bar,side:0,plates:[],ok:false};
+  for(const p of LG.PL[unit]){while(side>=p-1e-6){out.push(p);side=+(side-p).toFixed(3)}}return {bar,side:(w-bar)/2,plates:out,ok:side<1e-6}};
+LG.fmtW=w=>String(+(+w).toFixed(2));
+LG.clock=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+LG.E1=E1;
+/* copy with weights in it: {165} is a weight in lb shown in the user's unit, {+5} an increase, {u} the unit */
+LG.txt=(ctx,t)=>String(t).replace(/\{\+(\d+(?:\.\d+)?)\}/g,(m,x)=>String(WK.up(ctx,+x))).replace(/\{(\d+(?:\.\d+)?)\}/g,(m,x)=>String(WK.w(ctx,+x))).replace(/\{u\}/g,WK.u(ctx));
+const restOf=r=>r<=5?180:r<=8?150:r<=10?120:90;
+
+/* ---------- the session ---------- */
+function mkLift(ctx,l,{prev=null,warm=false,added=false}={}){const meta=META[l.n]||GENERIC;
+  const lift={n:l.n,key:l.key,each:!!l.each,type:meta.type,s:l.s,r:l.r,w:l.w,up:l.up||0,rest:restOf(l.r),meta,added,skipped:false,swapped:null,note:'',
+    prev:prev?{w:prev.w,reps:prev.reps.slice()}:null,warmOn:warm,warm:[],sets:[],rec:-1};
+  for(let k=0;k<l.s;k++)lift.sets.push({w:l.w,r:l.r,tw:l.w,tr:l.r,done:false,note:'',t:0});
+  if(warm)lift.warm=WK.warm(ctx,l).map(([w,r])=>({w,r,tw:w,tr:r,done:false,warm:true,note:''}));
+  return lift}
+LG.start=(ctx,day)=>{const d=ctx.dayAt(day),p=WK.prev(ctx,day);
+  const S={day,t0:Date.now(),lifts:d.lifts.map((l,k)=>mkLift(ctx,l,{prev:p&&p.lifts[k]&&p.lifts[k].n===l.n?{w:p.lifts[k].w,reps:p.lifts[k].reps}:null,warm:false})),
+    view:0,rest:null,finished:false,notes:0,pair:null,log:[],started:'6:51 PM'};
+  LG.S=S;LG.save();return S};
+LG.S=null;
+/* ---------- reading the session ---------- */
+LG.all=L=>[...(L.warmOn?L.warm:[]),...L.sets];
+/* the set you are on: the first open one, unless another open set was made next (a tap on its check, as in the app) */
+LG.nextOpen=L=>{if(L.skipped)return null;const a=LG.all(L);if(L.active!=null){const s=a.find(x=>(x.warm?'w'+L.warm.indexOf(x):String(L.sets.indexOf(x)))===L.active);if(s&&!s.done)return s}const i=a.findIndex(s=>!s.done);return i<0?null:a[i]};
+LG.isDone=L=>L.skipped||L.sets.every(s=>s.done);
+LG.doneCount=L=>L.sets.filter(s=>s.done).length;
+LG.setLabel=(L,s)=>s.warm?`warm-up ${L.warm.indexOf(s)+1}`:`set ${L.sets.indexOf(s)+1}`;
+LG.hit=s=>s.done&&s.r>=s.tr&&s.w>=s.tw;
+/* the lift the next set belongs to (the "now" lift): the first lift, in order, with an open set; a superset pair alternates */
+LG.nowLift=(S=LG.S)=>{if(!S)return -1;for(let k=0;k<S.lifts.length;k++){const L=S.lifts[k];if(!LG.isDone(L)){
+  if(S.pair&&S.pair[0]===k){const B=S.lifts[k+1];if(B&&!LG.isDone(B)&&LG.doneCount(B)<LG.doneCount(L))return k+1}return k}}return -1};
+LG.counts=(S=LG.S)=>{let done=0,tot=0;S.lifts.forEach(L=>{if(L.skipped)return;tot+=L.sets.length;done+=LG.doneCount(L)});return {done,tot}};
+LG.vol=(S=LG.S)=>S.lifts.reduce((a,L)=>a+L.sets.filter(s=>s.done).reduce((b,s)=>b+s.w*s.r*(L.each?2:1),0),0);
+LG.elapsed=(S=LG.S)=>S.frozen?S.frozen.el:(Date.now()-S.t0)/1000;
+LG.restLeft=(S=LG.S)=>{if(!S.rest)return null;if(S.frozen&&S.frozen.rest!=null)return S.frozen.rest;return (S.rest.end-Date.now())/1000};
+LG.bestE1=L=>L.meta.best?E1(L.meta.best[0],L.meta.best[1]):0;
+/* ---------- changing it ---------- */
+LG.logSet=(L,s,{w=null,r=null}={})=>{const S=LG.S;L.active=null;if(w!=null)s.w=w;if(r!=null)s.r=r;s.done=true;s.t=Date.now();let rec=false;
+  if(!s.warm&&L.rec<0&&L.meta.best&&E1(s.w,s.r)>LG.bestE1(L)&&s.r>=1){L.rec=L.sets.indexOf(s);rec=true}
+  /* rest: the logged set's rest (none after the last set of the workout, none between the two lifts of a superset) */
+  const k=S.lifts.indexOf(L),inPairA=S.pair&&S.pair[0]===k&&S.lifts[k+1]&&!LG.isDone(S.lifts[k+1]);
+  const last=LG.nowLift()<0;
+  if(last||inPairA)S.rest=null;else{const t=s.warm?60:L.rest;S.rest={end:Date.now()+t*1000,total:t,lift:k,over:false}}
+  if(S.frozen){S.frozen.rest=S.rest?S.rest.total:null}
+  S.log.push({k,i:LG.all(L).indexOf(s),rec});LG.save();return {rec,last}};
+LG.unlog=(L,s)=>{s.done=false;s.w=s.tw;s.r=s.tr;if(!s.warm&&L.rec===L.sets.indexOf(s))L.rec=-1;LG.save()};
+LG.addWarm=L=>{L.warmOn=true;const bar=L.type==='bar'?45:0,first=L.warm[0];const w=first?Math.max(bar,Math.round(first.w*.6/5)*5):Math.max(bar,Math.round(L.w*.5/5)*5);const r=first?Math.min(12,first.r+2):8;L.warm.unshift({w,r,tw:w,tr:r,done:false,warm:true,note:''});LG.save()};
+LG.addSet=L=>{const b=L.sets[L.sets.length-1]||{w:L.w,r:L.r};L.sets.push({w:b.tw??b.w,r:b.tr??b.r,tw:b.tw??b.w,tr:b.tr??b.r,done:false,note:'',t:0,extra:true});LG.save()};
+LG.removeSet=L=>{if(L.sets.length<=1)return false;const i=L.sets.map(s=>!s.done).lastIndexOf(true);if(i<0)return false;L.sets.splice(i,1);LG.save();return true};
+LG.adjustRest=d=>{const S=LG.S;if(!S.rest)return;S.rest.end+=d*1000;S.rest.total+=d;if(S.frozen&&S.frozen.rest!=null)S.frozen.rest=Math.max(0,S.frozen.rest+d);LG.save()};
+LG.skipRest=()=>{LG.S.rest=null;LG.save()};
+LG.swap=(k,alt,ctx)=>{const S=LG.S,old=S.lifts[k];const [n,key,w,r,each,lastTxt]=alt;const L=mkLift(ctx,{n,key,s:old.sets.length,r,w,each,up:0},{});L.swapped={from:old,lastTxt};L.prev=null;S.lifts[k]=L;LG.save();return old};
+LG.unswap=k=>{const S=LG.S,L=S.lifts[k];if(L.swapped){S.lifts[k]=L.swapped.from;LG.save()}};
+LG.add=(alt,ctx)=>{const S=LG.S;const [n,key,w,r,each,lastTxt]=alt;const L=mkLift(ctx,{n,key,s:3,r,w,each,up:0},{added:true});L.addedTxt=lastTxt;L.prev=null;S.lifts.push(L);LG.save();return S.lifts.length-1};
+LG.move=(from,to)=>{const S=LG.S,a=S.lifts;const [x]=a.splice(from,1);a.splice(to,0,x);LG.save()};
+LG.skip=(k,on=true)=>{LG.S.lifts[k].skipped=on;LG.save()};
+/* ---------- finishing: what changes next time, per lift, with the reason (the app's CompletionReport) ---------- */
+LG.nextTime=(ctx,L)=>{const u=WK.u(ctx),W=w=>WK.w(ctx,w),m=L.meta;
+  if(L.skipped)return {w:L.w,txt:'Skipped today. Same targets next time.',facts:'Skipped → same targets',kind:'skip'};
+  const ws=L.sets.filter(s=>s.done),short=L.sets.find(s=>s.done&&s.r<s.tr),open=L.sets.filter(s=>!s.done).length;
+  const allHit=L.sets.every(s=>LG.hit(s));
+  if(allHit){const nw=m.next.hit[0]??L.w;return {w:nw,up:nw-L.w,txt:LG.txt(ctx,m.next.hit[1]),facts:nw>L.w?`All sets hit → +${WK.up(ctx,nw-L.w)} ${u}`:'All sets hit · holding this week',kind:nw>L.w?'up':'hold'}}
+  if(short){const i=L.sets.indexOf(short);return {w:L.w,txt:`Set ${i+1} stopped at ${short.r}. ${W(L.w)} again ${m.next.miss}.`,facts:`Set ${i+1} short → same weight`,kind:'repeat'}}
+  if(open)return {w:L.w,txt:`${open} set${open>1?'s':''} not logged. ${W(L.w)} again ${m.next.miss}.`,facts:'Sets left open → same weight',kind:'repeat'};
+  return {w:L.w,txt:`Logged lighter than the target. ${W(L.w)} again next time.`,facts:'Lighter → same weight',kind:'repeat'}};
+LG.result=null;
+LG.finish=(ctx)=>{const S=LG.S;S.finished=true;S.rest=null;const el=LG.elapsed(S);
+  const rec=S.lifts.findIndex(L=>L.rec>=0);
+  LG.result={min:Math.max(1,Math.round(el/60)),vol:LG.vol(S),counts:LG.counts(S),rec,lifts:S.lifts.map(L=>({n:L.n,key:L.key,each:L.each,w:L.w,s:L.sets.length,r:L.sets[0]?L.sets[0].tr:L.r,
+    reps:L.sets.map(s=>s.done?s.r:0),skipped:L.skipped,best:L.rec>=0})),next:S.lifts.map(L=>LG.nextTime(ctx,L))};
+  LG.clear();return LG.result};
+/* the coach's sentence for the summary (Coach tier); the facts line for Free and Plus */
+LG.summaryLine=(ctx,free)=>{const R=LG.result,S=LG.S;if(!R)return '';const u=WK.u(ctx),W=w=>WK.w(ctx,w);
+  const b=R.lifts[0],bn=R.next[0],shorts=R.next.filter(x=>x.kind==='repeat').length;
+  if(free)return `${R.counts.done} of ${R.counts.tot} sets${R.rec>=0?' · one new best':''}${shorts?` · ${shorts} lift${shorts>1?'s':''} repeat`:''}.`;
+  if(R.rec===0&&bn.kind==='up')return `Three clean fives at ${W(b.w)}, your best bench yet. Monday I put ${W(bn.w)} on the bar.${shorts?` ${R.lifts[R.next.findIndex(x=>x.kind==='repeat')].n} repeats; one rep short is still progress.`:''}`;
+  if(R.rec>=0)return `A new best on ${R.lifts[R.rec].n}. ${shorts?'The short sets repeat next time; nothing drops.':'Every set landed.'}`;
+  return shorts?'Done. The short sets repeat next time; nothing drops.':'Every set landed. The plan moves on Monday.'};
+/* Home's live card and the mini-bar read this */
+LG.live=(ctx)=>{const S=LG.S;if(!S||S.finished)return null;const k=LG.nowLift(S);const L=S.lifts[k>=0?k:0],s=k>=0?LG.nextOpen(L):null,rl=LG.restLeft(S);
+  return {k,lift:L.n,setTxt:s?(s.warm?`Warm-up ${L.warm.indexOf(s)+1}`:`Set ${L.sets.indexOf(s)+1} of ${L.sets.length}`):'All sets done',done:LG.doneCount(L),of:L.sets.length,
+    dots:L.sets.map(x=>x.done?1:0),load:s?`${WK.w(ctx,s.w)} × ${s.r}`:'',rest:rl!=null&&rl>0?LG.clock(rl):null,el:LG.clock(LG.elapsed(S)),min:Math.floor(LG.elapsed(S)/60),started:S.started}};
+/* interrupted workouts come back (the app keeps a draft on disk; the prototype keeps one in localStorage unless ?hint=0, which the
+   test suites use, so a test never inherits a workout) */
+const KEEP=typeof location!=='undefined'&&new URLSearchParams(location.search).get('hint')!=='0';
+LG.save=()=>{if(!KEEP||!LG.S)return;try{localStorage.setItem('bruut-lg1',JSON.stringify({...LG.S,lifts:LG.S.lifts.map(L=>({...L,meta:undefined,swapped:L.swapped?{lastTxt:L.swapped.lastTxt,fromN:L.swapped.from.n}:null}))}))}catch(e){}};
+LG.clear=()=>{try{localStorage.removeItem('bruut-lg1')}catch(e){}};
+LG.restore=(ctx)=>{if(!KEEP)return null;try{const j=JSON.parse(localStorage.getItem('bruut-lg1')||'null');if(!j||j.finished)return null;j.lifts.forEach(L=>{L.meta=META[L.n]||GENERIC;if(L.swapped)L.swapped={lastTxt:L.swapped.lastTxt,from:null}});LG.S=j;return j}catch(e){return null}};
+root.LG=LG;
+})(typeof window!=='undefined'?window:globalThis);
+
+/* ---- src/lg-view.js ---- */
+/* BRUUT logger-v1 · the logger (route "session", the name the Start hand-off already uses) and the Done page it turns into.
+   The owner's choice: the logger the app has now (bruut21 LoggerView, captures in body-intelligence/ios/Review/0bef4cb), element for
+   element, in the new look. Top to bottom:
+     header       ⌄ (put the workout away) · "Thu, Dec 10 · Push Day · 23:41" · Finish; under it "First up · Bench Press, 3 sets"
+                  until the first set is logged
+     lift card    LIFT 1 OF 6 · SET 1 OF 3 … BEST 160 × 5 · •••; the name; the equipment line; NEW: the reason line (+5 · why);
+                  the set table SET · PREVIOUS · LB · REPS · ✓ with the set you are on raised; + Add set · + Warm-up · Swap
+     pinned       the loading card (plates a side, what to add on last time, the bar chip; "Up next · …") or, while resting, the
+                  rest card in its place (how the set went, REST 2:23, −15 +15 Skip, the draining line, next set); the red key
+                  "LOG SET 2 · 165 lb × 5" with its check ring (the rest drains round it); the lift switcher bar with + (the tab
+                  bar's place). Tapping a weight or reps box opens the number pad in place of the key and the switcher.
+   Every number is derived from LG.S (src/lg-model.js). */
+(function(root){
+const H=root.HOME,UI=root.UI,WK=root.WK,LG=root.LG,MO=root.MOTION,C=H.C,F=H.F,U=H.U,TN=H.TN;
+const GOLD=C.gold,GOLDBG='rgba(224,178,90,.16)';
+/* ---------- metrics ---------- */
+const LM=dv=>{const m=UI.M(dv),K=H.K1M(dv),se=dv.se;const keyH=m.start,swH=se?48:52,swTop=dv.navTop+(se?4:3),keyTop=swTop-(se?8:10)-keyH;
+  const loadH=se?60:110,restH=se?96:150,loadTop=keyTop-(se?8:10)-loadH,restTop=keyTop-(se?8:10)-restH;
+  return {m,K,se,G:m.G,P:m.P,W:dv.W,keyH,swH,swTop,keyTop,loadH,restH,loadTop,restTop,rowP:se?52:58,rowH:se?46:52,
+    padKey:se?44:50,padGap:se?6:8}};
+const u=ctx=>WK.u(ctx),W=(ctx,w)=>WK.w(ctx,w);
+/* columns of the set table (inside the card's inner width) */
+const COLS=dv=>dv.se?{set:32,lb:66,reps:48,ck:44,gap:5}:{set:36,lb:72,reps:52,ck:44,gap:6};
+/* ---------- small parts ---------- */
+const CHECKC=(s,done,{gold=false,now=false}={})=>`<span data-ck style="position:relative;width:${s}px;height:${s}px;border-radius:12px;flex:none;display:grid;place-items:center;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top}${now?`,inset 0 0 0 1.5px ${C.rim3}`:''}">
+  <span data-ckfill style="position:absolute;inset:0;border-radius:12px;background:${gold?GOLD:C.green};${done?'':'transform:scale(0);'}"></span>
+  <svg width="${s*.46}" height="${s*.46}" viewBox="0 0 14 14" style="position:relative;display:block;overflow:visible"><path d="M2.4 7.4l3 3 6.2-6.8" fill="none" stroke="${now?C.t:C.g2}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:${done?0:1}"/><path data-ckp d="M2.4 7.4l3 3 6.2-6.8" pathLength="1" fill="none" stroke="${gold?'#2A1C04':C.onGreen}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:1;stroke-dashoffset:${done?0:1}"/></svg></span>`;
+const DOTS=()=>`<svg width="18" height="18" viewBox="0 0 20 20" style="display:block"><circle cx="4.5" cy="10" r="1.8" fill="${C.t}"/><circle cx="10" cy="10" r="1.8" fill="${C.t}"/><circle cx="15.5" cy="10" r="1.8" fill="${C.t}"/></svg>`;
+const NOTEI=(s=14,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" style="display:block;flex:none"><path d="M10.8 2.4l2.8 2.8-7.6 7.6-3.4.6.6-3.4z" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.4 3.8l2.8 2.8" stroke="${c}" stroke-width="1.6"/></svg>`;
+const REORDI=(s=14,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 16 16" style="display:block;flex:none"><path d="M4.6 2.4v11M1.8 5.2l2.8-2.8 2.8 2.8M11.4 13.6v-11M8.6 10.8l2.8 2.8 2.8-2.8" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const TRI=(up,c)=>`<svg width="9" height="8" viewBox="0 0 10 9" style="display:block;flex:none;${up?'':'transform:rotate(180deg)'}"><path d="M5 .8L9.4 8.2H.6z" fill="${c}"/></svg>`;
+LG.ICONS={NOTEI,REORDI,DOTS,CHECKC,TRI};
+/* a small barbell with today's plates (the loading card's picture; the app draws its plate image here) */
+function MINIBAR(plates,{w=58,h=34}={}){const cy=h/2,PL={45:[30,5],35:[27,4.6],25:[23,4.2],10:[17,3.4],5:[13,3],2.5:[10,2.4],20:[29,5],15:[25,4.4],1.25:[8,2]};let s=`<rect x="0" y="${cy-1.4}" width="${w}" height="2.8" rx="1.4" fill="${C.g2}"/><rect x="${w*.62}" y="${cy-4.5}" width="2.5" height="9" rx="1" fill="${C.g2}"/>`;
+  let x=w*.62-1;plates.forEach(p=>{const [ph,pw]=PL[p]||[14,3];x-=pw+1;s+=`<rect x="${x.toFixed(1)}" y="${(cy-ph/2).toFixed(1)}" width="${pw}" height="${ph}" rx="1.2" fill="${C.t}"/>`});
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;flex:none">${s}</svg>`}
+const DBPIC=()=>`<svg width="58" height="34" viewBox="0 0 58 34" style="display:block;flex:none"><rect x="15" y="15.6" width="28" height="2.8" rx="1.4" fill="${C.g2}"/><rect x="8" y="7" width="8" height="20" rx="2.4" fill="${C.t}"/><rect x="42" y="7" width="8" height="20" rx="2.4" fill="${C.t}"/></svg>`;
+const STACKPIC=()=>`<svg width="58" height="34" viewBox="0 0 58 34" style="display:block;flex:none">${[3,10,17,24].map((y,i)=>`<rect x="14" y="${y}" width="30" height="5" rx="1.4" fill="${C.t}" opacity="${i===2?1:.35}"/>`).join('')}<rect x="44" y="18" width="9" height="3" rx="1.5" fill="${C.t}"/></svg>`;
+/* the loading line: plates a side (barbell), the pair (dumbbells), the pin (stack), and how it moved on last time */
+function load(ctx,L,s){const un=u(ctx),w=W(ctx,s.w),lw=L.prev?W(ctx,L.prev.w):null;
+  if(L.type==='bar'){const p=LG.plates(w,un);const d=lw!=null?(w-lw)/2:null;
+    return {pic:MINIBAR(p.plates),main:p.plates.length?p.plates.map(LG.fmtW).join(' + '):'Bar only',unit:p.plates.length?'a side':'',chip:`Bar ${p.bar}`,
+      sub:d==null||s.warm?(p.plates.length?`${LG.fmtW(p.side)} ${un} a side`:'nothing to load'):d>0?`Add ${LG.fmtW(d)} a side`:d<0?`Take off ${LG.fmtW(-d)} a side`:'Same as last time'}}
+  if(L.type==='db')return {pic:DBPIC(),main:`${w}`,unit:`${un} each hand`,chip:'Pair',sub:lw!=null&&lw!==w?`${w>lw?'+':'−'}${Math.abs(w-lw)} on last time · the ${w}s`:'the same pair as last time'};
+  return {pic:STACKPIC(),main:`Pin at ${w}`,unit:'',chip:'Stack',sub:lw!=null&&lw!==w?`${w>lw?'+':'−'}${Math.abs(w-lw)} on last time`:'same pin as last time'}}
+LG.loadOf=load;
+/* ---------- the set table ---------- */
+function BOX(ctx,{k,id,field,v,now,done,warm,edit,typed}){const dv=ctx.dv,cl=COLS(dv),w=field==='w'?cl.lb:cl.reps,X=LM(dv);
+  const on=edit&&edit.k===k&&edit.i===id&&edit.f===field,txt=on&&typed!=null&&typed!==''?typed:v;
+  return `<span data-box="${field}" data-tap="lgbox" data-k="${k}" data-i="${id}" data-f="${field}" data-hit="44" style="position:relative;width:${w}px;height:${X.se?40:44}px;border-radius:12px;flex:none;display:grid;place-items:center;
+    ${done?'':`background:${now?C.bar:C.s2};box-shadow:inset 0 1px 0 ${C.top}${on?`,inset 0 0 0 2px ${C.t}`:''};`}font:700 ${X.se?18:20}px/1 ${U};letter-spacing:-.03em;color:${warm&&!done?C.g1:C.t};${TN}"><span style="position:absolute;inset:-3px -2px"></span><span data-boxv>${txt}</span></span>`}
+function SETROW(ctx,L,s,{k,now,edit,typed,vis=true}){const dv=ctx.dv,X=LM(dv),cl=COLS(dv),warm=!!s.warm,i=warm?L.warm.indexOf(s):L.sets.indexOf(s),rec=!warm&&L.rec===i;
+  const id=warm?`w${i}`:String(i),lab=warm?'W':String(i+1),done=s.done;
+  const prev=!warm&&L.prev&&L.prev.reps[i]!=null?`${W(ctx,L.prev.w)} × ${L.prev.reps[i]}`:warm?'warm-up':'–';
+  const bg=rec?GOLDBG:done?C.doneBg:now?C.s2:'transparent',sh=rec?`inset 0 1px 0 rgba(240,200,120,.22)`:done?`inset 0 1px 0 ${C.doneTop}`:now?`inset 0 1px 0 ${C.top}`:'none';
+  const short=done&&(s.r<s.tr||s.w<s.tw);
+  const fig=(f,v)=>done?`<span data-tap="lgbox" data-k="${k}" data-i="${id}" data-f="${f}" data-hit="44" style="position:relative;width:${f==='w'?cl.lb:cl.reps}px;flex:none;text-align:center;font:700 ${X.se?18:20}px/1 ${U};letter-spacing:-.03em;color:${rec?GOLD:C.t};${TN}"><span style="position:absolute;inset:-14px -2px"></span><span data-boxv>${v}</span></span>`
+    :BOX(ctx,{k,id,field:f,v,now,done,warm,edit,typed});
+  return `<div data-setrow="${id}" data-lk="${k}" ${now?'data-now="1"':''} style="position:relative;height:${X.rowP}px;display:flex;align-items:center">
+    <div data-rowbg style="position:absolute;left:-8px;right:-8px;top:${(X.rowP-X.rowH)/2}px;height:${X.rowH}px;border-radius:14px;background:${bg};box-shadow:${sh}"></div>
+    <div style="position:relative;flex:1;display:flex;align-items:center;gap:${cl.gap}px">
+      <span data-setlab style="width:${cl.set}px;flex:none;display:grid;place-items:center">${now&&!done?`<span style="width:${X.se?28:30}px;height:${X.se?28:30}px;border-radius:9px;background:${C.t};display:grid;place-items:center;font:700 15px/1 ${F};color:${C.ink};${TN}">${lab}</span>`:`<span style="font:600 15px/1 ${F};color:${done?(rec?GOLD:C.green):warm?C.g2:C.g1};${TN}">${lab}</span>`}</span>
+      <span data-prev style="flex:1;min-width:0;text-align:center;font:500 13px/18px ${F};color:${C.g2};white-space:nowrap;${TN}">${short?`<span style="color:${C.g1}">${s.tr-s.r>0?`${s.tr-s.r} short`:'lighter'}</span>`:prev}</span>
+      ${fig('w',W(ctx,s.w))}${fig('r',s.r)}
+      <span ${vis?'data-setcheck':'data-setcheck-off'}="${id}" data-tap="lgcheck" data-k="${k}" data-i="${id}" data-hit="44" aria-label="${done?'Uncheck':now?'Log':'Make next'} ${warm?'warm-up':'set'} ${i+1}" style="position:relative;width:${cl.ck}px;height:44px;flex:none;display:grid;place-items:center"><span style="position:absolute;inset:-4px -2px"></span>${rec?`<span data-ck style="position:relative;width:${X.se?36:40}px;height:${X.se?36:40}px;display:grid;place-items:center"><span data-ckfill style="display:flex">${H.MEDAL(X.se?24:26)}</span><svg width="1" height="1" style="position:absolute"><path data-ckp d="M0 0" style="stroke-dashoffset:0"/></svg></span>`:CHECKC(X.se?36:40,done,{now:now&&!done})}</span></div>
+    ${s.note?`<span data-setnote style="position:absolute;left:${cl.set+cl.gap}px;bottom:${X.se?-1:0}px;display:flex;align-items:center;gap:4px;font:500 11px/14px ${F};color:${C.g2};white-space:nowrap">${NOTEI(10,C.g2)}${s.note}</span>`:''}</div>`}
+/* ---------- the lift card ---------- */
+const titleSize=(dv,n)=>{const base=dv.se?26:30;return n.length>15?base-6:n.length>12?base-3:base};
+function LIFTCARD(ctx,k,{role=''}={}){const S=LG.S,L=S.lifts[k],dv=ctx.dv,X=LM(dv),K=X.K,cl=COLS(dv),free=ctx.scn.tier==='free',un=u(ctx);
+  const nowK=LG.nowLift(S),done=LG.isDone(L),open=LG.nextOpen(L),n=S.lifts.length,edit=LG.ctl&&LG.ctl.edit,typed=edit&&edit.typed;
+  const si=open?(open.warm?`WARM-UP ${L.warm.indexOf(open)+1}`:`SET ${L.sets.indexOf(open)+1} OF ${L.sets.length}`):L.skipped?'SKIPPED':'DONE';
+  const lab=`${role?role+' · ':''}LIFT ${k+1} OF ${n} · ${si}`;
+  const best=L.rec>=0?`<span data-best style="font:700 11px/14px ${F};letter-spacing:.08em;color:${GOLD};white-space:nowrap;${TN}">NEW BEST ${W(ctx,L.sets[L.rec].w)} × ${L.sets[L.rec].r}</span>`
+    :L.meta.best&&!dv.se?`<span data-best style="font:700 11px/14px ${F};letter-spacing:.08em;color:${C.g2};white-space:nowrap;${TN}">BEST ${W(ctx,L.meta.best[0])} × ${L.meta.best[1]}</span>`:L.meta.best?`<span data-best style="font:700 11px/14px ${F};letter-spacing:.08em;color:${C.g2};white-space:nowrap;${TN}">BEST ${W(ctx,L.meta.best[0])}</span>`:'';
+  const equip=/Dip|Push-up/.test(L.n)?'Bodyweight + load':{bar:'Barbell',db:'Dumbbells · each hand',stack:/Cable|Pushdown|Face Pull/.test(L.n)?'Cable':'Machine'}[L.type]||'';
+  /* NEW in the existing structure: one reason line under the equipment line (Coach: the sentence and Why; Free/Plus: the facts) */
+  let reason='';
+  if(done&&!L.skipped){const nt=LG.nextTime(ctx,L);reason=`<div data-blk="lgreason" data-tap="lgwhy" data-k="${k}" data-hit="44" style="position:relative;margin-top:6px;display:flex;align-items:center;gap:6px;height:18px;font:500 13px/18px ${F};color:${C.g1};white-space:nowrap;overflow:hidden"><span style="position:absolute;inset:-13px 0"></span>${nt.kind==='up'?`<span style="display:flex;flex:none">${H.UP(WK.up(ctx,nt.up),dv.se)}</span>`:`<span style="display:flex;flex:none">${UI.REPEATI(12,C.g1)}</span>`}<span style="overflow:hidden;text-overflow:ellipsis">Next time <b style="color:${C.t};font-weight:600">${W(ctx,nt.w)} ${un}</b> · ${free?nt.facts:nt.txt}</span></div>`}
+  else if(L.added&&!L.prev)reason=`<div data-blk="lgsuggest" data-tap="lgmenu" data-k="${k}" data-hit="44" style="position:relative;margin-top:8px;padding:8px 12px;border-radius:12px;background:${C.s2};font:500 13px/18px ${F};color:${C.g1}"><span style="color:${C.t};font-weight:600">Suggested setup:</span> 8–12 reps, +1 rep a session, +5 ${un} at 12. <span style="color:${C.t};font-weight:600;white-space:nowrap">Set up ›</span></div>`;
+  else if(L.swapped)reason=`<div style="margin-top:6px;font:500 13px/18px ${F};color:${C.g1}">Instead of ${L.swapped.from?L.swapped.from.n:'the planned lift'}, today only · ${L.swapped.lastTxt}</div>`;
+  else if(!L.added){const txt=LG.txt(ctx,free?L.meta.facts:L.meta.coach);
+    reason=`<div data-blk="lgreason" data-tap="lgwhy" data-k="${k}" data-hit="44" style="position:relative;margin-top:6px;display:flex;align-items:center;gap:6px;height:18px;font:500 13px/18px ${F};color:${C.g1};white-space:nowrap"><span style="position:absolute;inset:-13px 0"></span>
+      ${L.up>0?`<span style="display:flex;flex:none">${H.UP(WK.up(ctx,L.up),dv.se)}</span>`:free?`<span style="display:flex;flex:none">${H.FACTG(13,C.g2)}</span>`:`<span style="display:flex;flex:none">${H.MARK(17,10.4,C.g1)}</span>`}
+      <span style="overflow:hidden;text-overflow:ellipsis;min-width:0">${txt}</span><span style="flex:none;color:${free?C.g1:C.t};font-weight:600">${free?'Last time':'Why'} ›</span></div>`}
+  const head=`<div data-blk="thead" style="margin-top:${X.se?8:10}px;display:flex;align-items:center;gap:${cl.gap}px;height:20px;font:700 11px/14px ${F};letter-spacing:.08em;color:${C.g2}">
+    <span style="width:${cl.set}px;text-align:center">SET</span><span style="flex:1;text-align:center">PREVIOUS</span><span style="width:${cl.lb}px;text-align:center">${un.toUpperCase()}${L.each?' EACH':''}</span><span style="width:${cl.reps}px;text-align:center">REPS</span><span style="width:${cl.ck}px;display:flex;justify-content:center">${H.CHECK(12,C.g2,2.2)}</span></div>`;
+  const all=LG.all(L),nowSet=open&&(k===nowK||S.view===k)?open:null;
+  const rows=L.skipped?`<div style="height:${X.rowP}px;display:flex;align-items:center;justify-content:center;gap:10px;font:500 15px/20px ${F};color:${C.g2}">Skipped for today <span data-tap="lgunskip" data-k="${k}" data-hit="44" style="position:relative;color:${C.t};font-weight:600"><span style="position:absolute;inset:-12px -8px"></span>Undo</span></div>`
+    :all.map(s=>SETROW(ctx,L,s,{k,now:s===nowSet,edit,typed,vis:k===S.view||(S.pair&&S.pair[0]===S.view&&k===S.view+1)||(S.pair&&S.pair[0]===k&&S.view===k+1)})).join('');
+  const anyDone=all.some(s=>s.done),pill=(lab,tap,ic)=>`<span data-btn="${tap}" data-tap="${tap}" data-k="${k}" data-hit="44" style="position:relative;height:36px;padding:0 14px 0 12px;border-radius:18px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top};display:flex;align-items:center;gap:7px;font:600 13px/1 ${F};color:${C.t};white-space:nowrap"><span style="position:absolute;inset:-4px 0"></span>${ic}${lab}</span>`;
+  const foot=L.skipped?'':`<div data-blk="lgpills" style="display:flex;gap:8px;margin-top:${X.se?6:8}px">${pill('Add set','lgaddset',UI.PLUSI(10,C.t,2))}${pill('Warm-up','lgwarm',UI.PLUSI(10,C.t,2))}<span style="flex:1"></span>${anyDone?pill('Note','lgnote',NOTEI(12,C.t)):pill('Swap','lgswap',UI.SWAPI(12,C.t))}</div>`;
+  const lnote=L.note?`<div data-blk="lgnote" data-tap="lgnote" data-k="${k}" style="margin-top:6px;display:flex;align-items:center;gap:6px;font:500 13px/18px ${F};color:${C.g1}">${NOTEI(12,C.g2)}${L.note}</div>`:'';
+  return `<div data-blk="lgcard" data-lgcard="${k}" data-tile="lift${k}" style="position:relative;margin:${role==='A2'?10:0}px ${X.G}px 0;${H.SURF(20)};padding:${K.top}px ${K.P}px ${X.se?10:12}px;box-sizing:border-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;height:16px;gap:8px"><span data-lglab style="font:700 11px/14px ${F};letter-spacing:.08em;color:${L.skipped?C.g3:done?C.green:C.g2};white-space:nowrap;${TN}">${lab}</span>
+      <span style="display:flex;align-items:center;gap:10px">${best}<span data-btn="lgmenu" data-tap="lgmenu" data-k="${k}" data-hit="44" aria-label="${L.n} options" style="position:relative;width:${X.se?28:32}px;height:${X.se?28:32}px;margin:-6px 0;border-radius:50%;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2};display:grid;place-items:center"><span style="position:absolute;inset:-${X.se?8:6}px"></span>${DOTS()}</span></span></div>
+    <div data-tap="lgwhy" data-k="${k}" style="position:relative;margin-top:${X.se?8:10}px;font:700 ${titleSize(dv,L.n)}px/1.1 ${U};letter-spacing:-.04em;margin-left:-1.6px;color:${L.skipped?C.g1:C.t};white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="position:absolute;left:0;right:0;top:-${Math.ceil((46-titleSize(dv,L.n)*1.1)/2)}px;bottom:-${Math.ceil((46-titleSize(dv,L.n)*1.1)/2)}px"></span>${L.n}</div>
+    <div style="margin-top:4px;font:500 13px/18px ${F};color:${C.g2}">${equip}</div>${reason}${lnote}
+    ${L.skipped?'':head}<div data-blk="lgrows">${rows}</div>${foot}</div>`}
+/* ---------- the pager (one lift at a time; the switcher or a sideways swipe moves between them) ---------- */
+LG.order=(S=LG.S)=>S.lifts.map((L,i)=>i).filter(i=>!(S.pair&&i===S.pair[0]+1));
+LG.pos=(S=LG.S,k=S.view)=>{const o=LG.order(S);if(S.pair&&k===S.pair[0]+1)k=S.pair[0];return Math.max(0,o.indexOf(k))};
+function PANEL(ctx,i){const S=LG.S;return S.pair&&S.pair[0]===i?LIFTCARD(ctx,i,{role:'A1'})+LIFTCARD(ctx,i+1,{role:'A2'}):LIFTCARD(ctx,i)}
+/* lazy: on the first draw only the lift on screen and its neighbours are built (the rest fill in once the zoom has landed) */
+function TRACK(ctx,{lazy=false}={}){const S=LG.S,dv=ctx.dv,o=LG.order(S),p=LG.pos(S);
+  return `<div data-lgtrack style="position:relative;transform:translate3d(${-p*dv.W}px,0,0);will-change:transform">${o.map((i,j)=>`<div data-lgpanel="${i}" ${lazy&&Math.abs(j-p)>1?'data-lazy="1"':''} style="position:absolute;top:0;left:${j*dv.W}px;width:${dv.W}px">${lazy&&Math.abs(j-p)>1?'':PANEL(ctx,i)}</div>`).join('')}</div>`}
+/* ---------- pinned: the loading card / the rest card ---------- */
+function upNext(ctx){const S=LG.S,i=S.lifts.findIndex((L,j)=>j>S.view&&!LG.isDone(L)&&!(S.pair&&S.pair[0]===S.view&&j===S.view+1));const L=S.lifts[i];
+  if(!L){const nk=LG.nowLift(S);return nk>=0&&nk!==S.view?{k:nk,txt:`Back to <b style="color:${C.t};font-weight:600">${S.lifts[nk].n}</b> · ${LG.doneCount(S.lifts[nk])} of ${S.lifts[nk].sets.length} done`}:{k:-1,txt:'Last lift. Finish when you are ready.'}}
+  return {k:i,txt:`Up next · <b style="color:${C.t};font-weight:600">${L.n}</b> ${L.sets.length} × ${L.sets[0].tr} · ${W(ctx,L.w)} ${u(ctx)}${L.each?' each':''}`}}
+function LOADCARD(ctx){const S=LG.S,dv=ctx.dv,X=LM(dv),L=S.lifts[S.view],s=LG.nextOpen(L)||L.sets[L.sets.length-1],ld=load(ctx,L,s),nx=upNext(ctx);
+  const row=`<div data-tap="lgplates" data-k="${S.view}" style="position:relative;display:flex;align-items:center;gap:12px;height:${X.se?44:58}px">
+      ${X.se?'':ld.pic}<span style="flex:1;min-width:0"><span style="display:flex;align-items:baseline;gap:6px;white-space:nowrap"><span style="font:700 ${X.se?17:19}px/1.15 ${U};letter-spacing:-.03em;color:${C.t};${TN}">${ld.main}</span><span style="font:700 11px/14px ${F};letter-spacing:.08em;text-transform:uppercase;color:${C.g2}">${ld.unit}</span></span>
+      <span style="display:block;margin-top:2px;font:500 13px/18px ${F};color:${C.g1};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${TN}">${ld.sub}</span></span>
+      <span style="height:24px;padding:0 9px;border-radius:12px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top};display:flex;align-items:center;font:700 11px/1 ${F};letter-spacing:.08em;text-transform:uppercase;color:${C.t};white-space:nowrap;${TN}">${ld.chip}</span>${H.CHEV(11,C.g1)}</div>`;
+  const next=X.se?'':`<div data-tap="lgjump" data-k="${nx.k}" style="position:relative;height:34px;display:flex;align-items:center;box-shadow:inset 0 1px 0 ${C.hair};font:500 13px/18px ${F};color:${C.g2};white-space:nowrap;overflow:hidden;${TN}"><span style="position:absolute;left:0;right:0;top:-5px;bottom:-5px"></span><span style="overflow:hidden;text-overflow:ellipsis">${nx.txt}</span></div>`;
+  return `<div data-lgload style="position:absolute;left:${X.G}px;right:${X.G}px;top:${X.loadTop}px;height:${X.loadH}px;${H.SURF(20)};padding:${X.se?8:6}px ${X.P}px 0;box-sizing:border-box;z-index:5">${row}${next}</div>`}
+/* the rest card takes the loading card's place while resting (taller, drawn upward from the same bottom edge; the list keeps its
+   bottom clearance for the taller card, so nothing is covered: the old rest band hid the next lift's name) */
+function RESTCARD(ctx){const S=LG.S,dv=ctx.dv,X=LM(dv),r=S.rest,last=S.log[S.log.length-1],ls=last&&S.lifts[last.k]?LG.all(S.lifts[last.k])[last.i]:null,un=u(ctx);
+  let cmp='';if(ls&&!ls.warm&&S.lifts[last.k].prev){const L0=S.lifts[last.k],pw=W(ctx,L0.prev.w),pr=L0.prev.reps[L0.sets.indexOf(ls)],dw=W(ctx,ls.w)-pw,dr=ls.r-(pr||0);
+    cmp=dw>0?`${TRI(true,C.green)}<span>Up on last time · <b style="color:${C.green};font-weight:600">+${LG.fmtW(dw)} ${un}</b></span>`:dw<0?`${TRI(false,C.g1)}<span>${LG.fmtW(-dw)} ${un} under last time</span>`:dr>0?`${TRI(true,C.green)}<span>Up on last time · <b style="color:${C.green};font-weight:600">+${dr} rep${dr>1?'s':''}</b></span>`:dr<0?`${TRI(false,C.g1)}<span>${-dr} rep${dr<-1?'s':''} under last time</span>`:`<span>Same as last time</span>`}
+  else if(ls)cmp=`<span>${ls.warm?'Warm-up done':'Logged'}</span>`;
+  const nk=LG.nowLift(S),nL=nk>=0?S.lifts[nk]:null,ns=nL?LG.nextOpen(nL):null,nx=upNext(ctx);
+  const nextTxt=ns?`next · ${nk!==r.lift?nL.n+', ':''}${ns.warm?'warm-up':'set '+(nL.sets.indexOf(ns)+1)} · ${W(ctx,ns.w)} × ${ns.r}`:'';
+  const pill=(t,tap,lab)=>`<span data-btn="${tap}" data-tap="${tap}" data-hit="44" aria-label="${lab}" style="position:relative;height:${X.se?34:36}px;padding:0 ${X.se?10:12}px;border-radius:18px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top};display:flex;align-items:center;font:600 15px/1 ${F};color:${C.t};${TN}"><span style="position:absolute;inset:-5px -2px"></span>${t}</span>`;
+  return `<div data-lgrest style="position:absolute;left:${X.G}px;right:${X.G}px;top:${X.restTop}px;height:${X.restH}px;${H.SURF(20)};padding:${X.se?8:10}px ${X.P}px 0;box-sizing:border-box;z-index:5">
+    ${X.se?'':`<div style="height:22px;display:flex;align-items:center;justify-content:space-between;gap:8px;font:500 13px/18px ${F};color:${C.g1};${TN}"><span style="display:flex;align-items:center;gap:6px;white-space:nowrap">${cmp}</span><span style="color:${C.g2};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ls?`${S.lifts[last.k].n} · ${ls.warm?'warm-up':'set '+(S.lifts[last.k].sets.indexOf(ls)+1)}`:''}</span></div>`}
+    <div style="margin-top:${X.se?0:6}px;display:flex;align-items:center;gap:${X.se?6:8}px"><span style="flex:1;min-width:0;display:flex;align-items:baseline;gap:8px"><span data-restlab style="font:700 11px/14px ${F};letter-spacing:.08em;color:${C.g2};white-space:nowrap">REST</span><span data-restt style="font:700 ${X.se?24:28}px/1 ${U};letter-spacing:-.03em;color:${C.t};${TN}">0:00</span></span>
+      ${pill('−15','lgrminus','15 seconds less')}${pill('+15','lgrplus','15 seconds more')}${pill('Skip','lgrskip','Skip rest')}</div>
+    <div style="margin-top:${X.se?4:6}px;font:500 13px/18px ${F};color:${C.g2};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${TN}">${nextTxt}</div>
+    <div style="margin-top:6px;height:3px;border-radius:2px;background:${C.track};overflow:hidden"><div data-restdrain style="height:100%;width:100%;border-radius:2px;background:${C.t};transform-origin:left center;transition:transform .25s linear"></div></div>
+    ${X.se?'':`<div data-tap="lgjump" data-k="${nx.k}" style="position:relative;margin-top:10px;height:34px;display:flex;align-items:center;box-shadow:inset 0 1px 0 ${C.hair};font:500 13px/18px ${F};color:${C.g2};white-space:nowrap;overflow:hidden;${TN}"><span style="position:absolute;left:0;right:0;top:-5px;bottom:-5px"></span><span style="overflow:hidden;text-overflow:ellipsis">${nx.txt}</span></div>`}</div>`}
+/* ---------- the key: LOG SET 2 · 165 lb × 5, its check ring (the rest drains round it) ---------- */
+function KEY(ctx){const S=LG.S,dv=ctx.dv,X=LM(dv),L=S.lifts[S.view],open=L&&LG.nextOpen(L),nowK=LG.nowLift(S),h=X.keyH,un=u(ctx);
+  const red=`background:${C.red};color:${C.ink};box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.35)`;
+  const ring=`<span data-keyring style="position:relative;width:${h-14}px;height:${h-14}px;flex:none;display:grid;place-items:center"><svg width="${h-14}" height="${h-14}" viewBox="0 0 40 40" style="position:absolute;inset:0;transform:rotate(-90deg)"><circle cx="20" cy="20" r="18" fill="none" stroke="rgba(11,15,18,.24)" stroke-width="2.4"/><circle data-keyarc cx="20" cy="20" r="18" fill="none" stroke="${C.ink}" stroke-width="2.4" stroke-linecap="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .25s linear"/></svg>${H.CHECK(16,C.ink,2.6)}</span>`;
+  if(open){const lab=open.warm?`WARM-UP ${L.warm.indexOf(open)+1}`:`LOG SET ${L.sets.indexOf(open)+1}`;
+    return `<div data-key="logset" data-tap="lglog" style="height:${h}px;border-radius:${h/2}px;${red};display:flex;align-items:center;gap:10px;padding:0 7px 0 ${X.se?18:22}px;box-sizing:border-box">
+      <span style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;white-space:nowrap"><span data-klabel style="font:800 ${X.se?15:16}px/1 ${F};letter-spacing:.1em;position:relative;top:.6px">${lab}</span><span style="width:1px;height:18px;background:rgba(11,15,18,.28)"></span><span data-kload style="font:700 ${X.se?15:17}px/1 ${F};${TN};position:relative;top:.4px">${W(ctx,open.w)} ${un} × ${open.r}</span></span>${ring}</div>`}
+  if(nowK>=0){const N=S.lifts[nowK];return UI.KEY(dv,`Next lift · ${N.n}`,{tap:'lgjumpnow',h,bg:C.s2,float:true,attr:'data-key="lgnext"',trail:`<span style="display:flex;margin-right:-2px">${H.CHEV(11,C.g1)}</span>`})}
+  return `<div data-key="lgfinish" data-tap="lgfinish" style="height:${h}px;border-radius:${h/2}px;${red};display:flex;align-items:center;justify-content:center;font:800 17px/1 ${F};letter-spacing:.12em"><span data-klabel style="margin-right:-.12em;position:relative;top:.7px">FINISH</span></div>`}
+/* ---------- the lift switcher bar (the tab bar's place during a workout) ---------- */
+function SWITCH(ctx){const S=LG.S,dv=ctx.dv,X=LM(dv),n=S.lifts.length,nowK=LG.nowLift(S),cells=n+1,iw=dv.se?20:22;
+  const items=S.lifts.map((L,i)=>{const dn=LG.isDone(L)&&!L.skipped,frac=L.skipped?0:LG.doneCount(L)/L.sets.length,sel=i===S.view||(S.pair&&S.pair[0]===S.view&&i===S.view+1);
+    const ic=H.ICON(L.key,iw,L.skipped?C.g3:dn?C.green:i===nowK?C.t:C.g1,L.n,{center:true});
+    return `<div data-tap="lgjump" data-k="${i}" data-switch="${i}" data-hit="44" style="position:relative;flex:1 0 44px;min-width:44px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px">
+      <span data-swtile style="position:relative;width:${dv.se?34:38}px;height:${dv.se?30:32}px;border-radius:10px;display:grid;place-items:center;${sel?`box-shadow:inset 0 0 0 2px ${C.t};`:''}">${ic}${L.rec>=0?`<span data-recdot style="position:absolute;right:-2px;top:-2px;width:8px;height:8px;border-radius:50%;background:${GOLD};box-shadow:0 0 0 2px #1B2229"></span>`:''}</span>
+      <span style="width:${dv.se?20:22}px;height:3px;border-radius:2px;background:${L.skipped?'transparent':C.track};${L.skipped?`border-top:1.5px dashed ${C.g3};height:0;`:''}overflow:hidden"><span data-swfill style="display:block;height:100%;width:${(frac*100).toFixed(1)}%;background:${C.green};border-radius:2px"></span></span></div>`}).join('');
+  const plus=`<div data-tap="lgadd" data-hit="44" aria-label="Add exercise" style="position:relative;flex:1 0 44px;min-width:44px;height:100%;display:grid;place-items:center"><span data-btn="lgadd" style="width:36px;height:36px;display:grid;place-items:center">${UI.PLUSI(14,C.g1,2)}</span></div>`;
+  return `<div data-lgswitch style="position:absolute;left:${X.G}px;right:${X.G}px;top:${X.swTop}px;height:${X.swH}px;border-radius:${X.swH/2}px;${UI.GLASS};background:rgba(27,34,41,.86);display:flex;align-items:stretch;padding:0 6px;box-sizing:border-box;z-index:6;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px ${C.rim2},0 1px 2px rgba(0,0,0,.45),0 8px 22px rgba(0,0,0,.34)">${items}${plus}</div>`}
+/* ---------- the number pad (in place of the key and the switcher, as now) ---------- */
+function PAD(ctx){const dv=ctx.dv,X=LM(dv),e=LG.ctl.edit,S=LG.S,L=S.lifts[e.k],s=LG.ctl.setOf(L,e.i),onW=e.f==='w',un=u(ctx),step=onW?(ctx.unit==='kg'?2.5:5):1;
+  const keys=[['1'],['2'],['3'],['⌫','fn'],['4'],['5'],['6'],[`+${step}`,'fn'],['7'],['8'],['9'],[`−${step}`,'fn'],['.',onW?'':'off'],['0'],['Previous','fn'],[e.f==='r'?'Done':'Next','go']];
+  const kh=X.padKey,g=X.padGap,ph=4*kh+3*g,top=dv.H-(dv.sb?dv.sb:8)-8-ph,cardH=X.se?88:108;
+  const pv=L.prev&&!s.warm?{w:W(ctx,L.prev.w),r:L.prev.reps[L.sets.indexOf(s)]}:null;const cur=e.typed!=null&&e.typed!==''?parseFloat(e.typed):onW?W(ctx,s.w):s.r;
+  let cmp='';if(pv){const d=onW?cur-pv.w:cur-(pv.r||0),uu=onW?un:(Math.abs(d)===1?'rep':'reps');cmp=d>0?`${TRI(true,C.green)}<span><b style="color:${C.t};font-weight:600">${LG.fmtW(d)} ${uu}</b> <span style="color:${C.green}">over</span> last time</span>`:d<0?`${TRI(false,C.t)}<span><b style="color:${C.t};font-weight:600">${LG.fmtW(-d)} ${uu}</b> under last time</span>`:`<span>Same as last time</span>`}
+  else cmp=`<span>${s.warm?'Warm-up':'No last time for this set'}</span>`;
+  const ld=load(ctx,L,{...s,w:onW&&e.typed?(ctx.unit==='kg'?cur/.45359:cur):s.w});
+  return `<div data-lgpad style="position:absolute;left:0;right:0;top:${top-cardH-10}px;bottom:0;z-index:7;pointer-events:none"><div style="position:absolute;left:0;right:0;top:-24px;bottom:0;background:linear-gradient(rgba(10,13,16,0),rgba(10,13,16,.94) 18px,#0A0D10 24px)"></div>
+    <div style="position:absolute;left:${X.G}px;right:${X.G}px;top:0;height:${cardH}px;${H.SURF(20)};padding:${X.se?8:10}px ${X.P}px 0;box-sizing:border-box;pointer-events:auto">
+      <div data-padcmp style="height:20px;display:flex;align-items:center;gap:6px;font:500 13px/18px ${F};color:${C.g1};${TN}">${cmp}</div>
+      <div style="margin-top:${X.se?4:8}px;display:flex;align-items:center;gap:12px;box-shadow:inset 0 1px 0 ${C.hair};padding-top:${X.se?6:10}px">${X.se?'':ld.pic}<span style="flex:1;min-width:0"><span style="display:flex;align-items:baseline;gap:6px;white-space:nowrap"><span style="font:700 ${X.se?17:19}px/1.1 ${U};letter-spacing:-.03em;color:${C.t};${TN}">${ld.main}</span><span style="font:700 11px/14px ${F};letter-spacing:.08em;text-transform:uppercase;color:${C.g2}">${ld.unit}</span></span><span style="display:block;font:500 13px/18px ${F};color:${C.g1};${TN}">${ld.sub}</span></span><span style="height:24px;padding:0 9px;border-radius:12px;background:${C.s2};display:flex;align-items:center;font:700 11px/1 ${F};letter-spacing:.08em;text-transform:uppercase;color:${C.t}">${ld.chip}</span></div></div>
+    <div data-pad style="position:absolute;left:${X.G}px;right:${X.G}px;top:${cardH+10}px;display:grid;grid-template-columns:repeat(4,1fr);gap:${g}px;pointer-events:auto">${keys.map(([t,role])=>`<div data-padkey="${t}" data-tap="lgpad" data-v="${t}" style="height:${kh}px;border-radius:${kh/2}px;display:grid;place-items:center;${role==='go'?`background:${C.t};color:${C.ink};font:700 17px/1 ${F};`:role==='fn'?`background:${C.s2};color:${C.t};font:600 ${t.length>3?15:17}px/1 ${F};`:role==='off'?`background:${C.s1};color:${C.g3};font:700 20px/1 ${U};`:`background:${C.bar};color:${C.t};font:700 20px/1 ${U};`}box-shadow:inset 0 1px 0 rgba(255,255,255,.08);${TN}">${t==='⌫'?`<svg width="22" height="16" viewBox="0 0 22 16"><path d="M7 1.5h12a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H7L1.5 8z" fill="none" stroke="${C.t}" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 5.5l5 5M15 5.5l-5 5" stroke="${C.t}" stroke-width="1.7" stroke-linecap="round"/></svg>`:t}</div>`).join('')}</div></div>`}
+/* ---------- the header ---------- */
+const isFirst=S=>LG.counts(S).done===0&&!S.lifts.some(L=>L.warm.some(w=>w.done));
+function HEAD(ctx){const dv=ctx.dv,X=LM(dv),m=X.m,S=LG.S,d=ctx.dayAt(S.day),L0=S.lifts[0];
+  return `<div data-blk="shead" data-lghead style="position:absolute;left:${m.G}px;right:${m.G}px;top:${m.hTop}px;height:${m.hH}px;display:flex;align-items:center;gap:12px;z-index:4">
+    <div data-tap="lgaway" data-btn="minimize" data-hit="44" aria-label="Put the workout away" style="position:relative;width:40px;height:40px;border-radius:50%;${UI.GLASS};display:grid;place-items:center;flex:none"><span style="position:absolute;inset:-2px"></span>${H.CHEV(16,C.t,'d')}</div>
+    <div style="flex:1;min-width:0;font:600 ${dv.se?14:15}px/20px ${F};color:${C.t};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${TN}">${d.DOW}, ${d.date} · ${d.name} · <span data-lgclock>${LG.clock(LG.elapsed(S))}</span></div>
+    <div data-tap="lgfinish" data-btn="lgfinish" data-hit="44" style="position:relative;height:36px;padding:0 16px;border-radius:18px;${UI.GLASS};display:flex;align-items:center;font:600 15px/1 ${F};color:${C.t};flex:none"><span style="position:absolute;inset:-4px -2px"></span>Finish</div></div>
+    ${isFirst(S)?`<div data-lgfirst style="position:absolute;left:${m.G}px;right:${m.G}px;top:${m.hTop+m.hH+2}px;font:500 13px/18px ${F};color:${C.g2};white-space:nowrap;z-index:4">First up · <span style="color:${C.g1}">${L0.n}, ${L0.sets.length} sets</span></div>`:''}`}
+const contentTop=ctx=>{const dv=ctx.dv,m=UI.M(dv);return m.hTop+m.hH+(isFirst(LG.S)?(dv.se?26:30):(dv.se?8:12))};
+function BOTTOM(ctx){const S=LG.S,X=LM(ctx.dv);if(LG.ctl&&LG.ctl.edit)return PAD(ctx);
+  return `<div data-pgfade style="position:absolute;left:0;right:0;top:${(S.rest?X.restTop:X.loadTop)-20}px;bottom:0;z-index:3;pointer-events:none;background:linear-gradient(rgba(10,13,16,0),rgba(10,13,16,.92) 20px,#0A0D10 44px)"></div>${S.rest?RESTCARD(ctx):LOADCARD(ctx)}<div data-pgfoot data-blk="pgfoot" style="position:absolute;left:${X.G}px;right:${X.G}px;top:${X.keyTop}px;z-index:6">${KEY(ctx)}</div>${SWITCH(ctx)}`}
+/* ---------- the page ---------- */
+function LOGGER(ctx){const dv=ctx.dv,X=LM(dv);const ct=contentTop(ctx),bottom=dv.H-X.restTop+16;
+  return `<div class="pg lgpg" data-page="session" style="z-index:40">
+    <div class="pgscroll" data-pgscroll><div class="pgcol" data-pgcol style="padding:${ct}px 0 ${bottom}px">
+      <div data-blk="pager" data-lgpager style="position:relative;touch-action:pan-y">${TRACK(ctx,{lazy:true})}</div></div></div>
+    <div class="pgband" style="height:${ct+6}px"></div>
+    <div data-lgheadslot>${HEAD(ctx)}</div>
+    <div data-lgtoast style="position:absolute;left:50%;top:${X.loadTop-8-32}px;height:32px;border-radius:16px;padding:0 6px 0 14px;display:flex;align-items:center;gap:12px;transform:translate(-50%,8px);opacity:0;pointer-events:none;z-index:8;background:rgba(31,39,46,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px rgba(196,220,244,.16),0 8px 24px rgba(0,0,0,.45);font:600 13px/1 ${F};color:${C.t};white-space:nowrap;${TN}"></div>
+    <div data-lgbottom>${BOTTOM(ctx)}</div></div>`}
+LG.view={LM,COLS,SETROW,LIFTCARD,PANEL,TRACK,LOADCARD,RESTCARD,KEY,SWITCH,PAD,HEAD,BOTTOM,LOGGER,contentTop,CHECKC,load,upNext};
+
+/* ---------- the Done page (the logger turns into it in place): the app's Done, in the new look ---------- */
+function DONEPAGE(ctx){const R=LG.result,dv=ctx.dv,X=LM(dv),m=X.m,K=X.K,free=ctx.scn.tier==='free',un=u(ctx),d=ctx.dayAt(LG.lastDay??ctx.TODAY);
+  const kv=v=>((un==='kg'?v*.45359:v)/1000).toFixed(1)+'k',rl=R.rec>=0?R.lifts[R.rec]:null,rmax=rl?Math.max(...rl.reps):0;
+  const last=root.BD.volLb(ctx.dayAt(7).lifts),dvol=(R.vol-last)*(un==='kg'?.45359:1);
+  const sum=`<div data-blk="dsum" data-tile="dsum" style="margin:0 ${X.G}px;${H.SURF(20)};padding:${K.top}px ${K.P}px ${K.P}px">
+    <div style="display:flex;justify-content:space-between;align-items:center;height:16px">${H.EYE(`${d.DOW} ${d.dd} · ${LG.doneEnded||'7:49 PM'}`)}${H.BADGE(`${H.CHECK(11,C.green,2.2)}Trained`,{pad:'0 7px 0 5px'})}</div>
+    <div style="margin-top:6px;font:700 ${m.title}px/1.05 ${U};letter-spacing:-.04em;margin-left:-1.6px;color:${C.t}">${d.name}</div>
+    <div style="margin-top:8px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap">${H.NUM(kv(R.vol),20,un,{us:13})}${H.NUM(R.counts.done,20,'sets',{us:13})}${H.NUM(R.rec>=0?1:0,20,R.rec>=0?'record':'records',{us:13})}${H.NUM(R.min,20,'min',{us:13})}</div>
+    ${rl?`<div style="position:relative;margin-top:12px;padding-top:12px;box-shadow:inset 0 1px 0 ${C.hair};display:flex;align-items:center;gap:${(K.tx-K.mw).toFixed(2)}px"><span style="width:${K.mw}px;display:flex">${H.DISC(18)}</span><span style="flex:1"><span style="display:block;font:600 15px/20px ${F};color:${C.t}">${rl.n}</span><span style="display:block;font:500 13px/18px ${F};color:${C.g2}">New record</span></span><span style="display:flex;align-items:center;gap:6px">${H.MEDAL(14)}${H.NUM(W(ctx,rl.w),20,'× '+rmax,{c:GOLD,uc:GOLD,us:13})}</span></div>`:''}</div>`;
+  const rec=rl?`<div data-blk="drec" data-tile="drec" data-tap="lgshare" style="position:relative;margin:${m.gap}px ${X.G}px 0;display:flex;align-items:center;gap:14px;padding:14px ${K.P}px;border-radius:20px;background:linear-gradient(180deg,rgba(224,178,90,.16),rgba(224,178,90,.06)),${C.s1};box-shadow:inset 0 1px 0 rgba(240,200,120,.30),inset 0 0 0 1px rgba(224,178,90,.26)">
+      <span style="display:flex;flex:none">${H.MEDAL(dv.se?40:46)}</span><span style="flex:1;min-width:0"><span style="display:block">${H.EYE('New record',GOLD)}</span><span style="display:block;margin-top:3px;font:600 15px/20px ${F};color:${C.t};${TN}">${rl.n} <span style="color:${GOLD}">${W(ctx,rl.w)} ${un} × ${rmax}</span></span><span style="display:block;font:500 13px/18px ${F};color:${C.g1};${TN}">was ${W(ctx,160)} × 5 · est. max ${W(ctx,187)} → ${W(ctx,LG.E1(rl.w,rmax))}</span></span>
+      <span data-hit="44" style="width:44px;height:44px;margin-right:-12px;display:grid;place-items:center;flex:none">${H.SHARE(16)}</span></div>`:'';
+  const line=LG.summaryLine(ctx,free);
+  const segs=[1,1,1,1,0,0];
+  const plan=UI.CARD(dv,`${UI.LABELROW('My plan · week 14','4 of 6')}<div style="margin-top:10px;display:flex;gap:4px">${segs.map(x=>`<span style="flex:1;height:6px;border-radius:3px;background:${x?C.green:C.track}"></span>`).join('')}</div>
+    <div style="margin-top:4px;display:flex;font:500 11px/14px ${F};color:${C.g2}">${['M','T','W','T','F','S'].map(x=>`<span style="flex:1">${x}</span>`).join('')}</div>
+    <div style="margin-top:10px;display:flex;align-items:flex-start;gap:${(K.tx-K.mw).toFixed(2)}px"><span style="width:${K.mw}px;height:20px;display:flex;align-items:center;flex:none">${free?`<span style="display:flex;margin-left:-1.65px">${H.FACTG(14,C.g2)}</span>`:H.MARK(K.mw,+(K.mw*330/540).toFixed(2),C.g1)}</span><span${UI.PN(line)} style="flex:1;font:500 15px/20px ${F};color:${C.t}"><b style="font-weight:600">${d.name} done.</b> ${line} <span style="color:${C.g1}">${dvol>=0?`${H.fmt(Math.round(dvol))} ${un} over`:`${H.fmt(Math.round(-dvol))} ${un} under`} last Push Day.</span></span></div>`,{mt:m.gap,label:true,attr:'data-blk="dplan" data-tile="dplan"'});
+  const nx=root.WK.next(ctx,d.i),nxTxt=nx?`next: ${nx.DOW}, ${nx.date}`:'';
+  const rows=R.lifts.map((l,k)=>{const t=R.next[k];
+    const right=l.skipped?`<span style="font:500 13px/18px ${F};color:${C.g2}">skipped</span>`:l.best?`<span style="display:flex">${H.MEDAL(16)}</span>`:t.kind==='up'?H.UP(WK.up(ctx,t.up),dv.se):t.kind==='repeat'?`<span style="display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:6px;background:${C.s2};font:700 11px/18px ${F};color:${C.g1}">${UI.REPEATI(10,C.g1)}again</span>`:`<span style="font:600 11px/18px ${F};color:${C.g2}">same</span>`;
+    return `<div data-row style="position:relative;display:flex;align-items:flex-start;gap:${(K.tx-(K.gw-K.goff)).toFixed(3)}px;padding:10px 0">
+      <span style="width:${K.gw}px;margin-left:${(-K.goff).toFixed(3)}px;height:20px;display:grid;place-items:center;flex:none">${H.ICON(l.key,K.gw,l.skipped?C.g3:C.g1,l.n)}</span>
+      <div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span style="font:600 15px/20px ${F};color:${l.skipped?C.g1:C.t};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.n}</span>${right}</div>
+        ${l.skipped?'':`<div style="font:500 13px/18px ${F};color:${C.g2};${TN}">${l.reps.map(r=>r||'–').join(' · ')} · <b style="color:${l.best?GOLD:C.t};font-weight:600">${W(ctx,l.w)} ${un}</b>${l.each?' each':''}</div>`}
+        <div${UI.PN(t.txt)} style="margin-top:2px;font:500 13px/18px ${F};color:${C.g1}">Next time <b style="color:${t.kind==='up'?C.green:C.t};font-weight:600">${W(ctx,t.w)} ${un}</b> · ${free?t.facts:t.txt}</div></div>
+      ${k<R.lifts.length-1?`<span data-hair style="position:absolute;left:${K.tx}px;right:0;bottom:0;height:1px;background:${C.hair}"></span>`:''}</div>`}).join('');
+  const each=UI.CARD(dv,`${UI.LABELROW('Each lift against last time',nxTxt)}<div style="margin-top:2px">${rows}</div>`,{mt:m.gap,label:true,pb:6,attr:'data-blk="dnext" data-tile="dnext"'});
+  const more=`<div data-blk="dmore" style="margin:${m.gap}px ${X.G}px 0;display:flex;gap:10px">${UI.KEY(dv,'Share',{tap:'lgshare',h:dv.se?44:48,flex:1,icon:H.SHARE(15,C.t),attr:'data-btn="lgshare"'})}${UI.KEY(dv,'Add a note',{tap:'lgdnote',h:dv.se?44:48,flex:1,icon:NOTEI(14,C.t),attr:'data-btn="lgdnote"'})}</div>`;
+  const foot=`<div data-key="lgdonehome" data-tap="lgdonehome" style="height:${X.keyH}px;border-radius:${X.keyH/2}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;gap:10px;font:800 17px/1 ${F};letter-spacing:.12em;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.35)">${H.CHECK(17,C.ink,2.6)}<span data-klabel style="margin-right:-.12em;position:relative;top:.7px">DONE</span></div>`;
+  return `<div class="pg lgpg" data-page="session" data-lgdone="1" style="z-index:40">
+    <div class="pgscroll" data-pgscroll><div class="pgcol" data-pgcol style="padding:${m.hTop+m.hH+12}px 0 ${dv.H-dv.navTop+24}px">${sum}${rec}${plan}${each}${more}</div></div>
+    <div class="pgband" style="height:${m.hTop+m.hH+14}px"></div>
+    <div data-blk="shead" style="position:absolute;left:${m.G}px;right:${m.G}px;top:${m.hTop}px;height:${m.hH}px;display:flex;align-items:center;justify-content:space-between;z-index:3"><div style="font:600 15px/20px ${F};color:${C.t};${TN}">${d.DOW}, ${d.date} · ${d.name}</div>
+      <div data-tap="lgshare" data-btn="lgsharetop" data-hit="44" aria-label="Share" style="position:relative;width:40px;height:40px;border-radius:50%;${UI.GLASS};display:grid;place-items:center"><span style="position:absolute;inset:-2px"></span>${H.SHARE(15,C.t)}</div></div>
+    <div data-pgfade style="position:absolute;left:0;right:0;top:${dv.navTop-18}px;bottom:0;z-index:3;pointer-events:none;background:linear-gradient(rgba(10,13,16,0),rgba(10,13,16,.94) 18px,#0A0D10 28px)"></div>
+    <div data-pgfoot data-blk="pgfoot" style="position:absolute;left:${m.G}px;right:${m.G}px;top:${dv.navTop+2}px;z-index:4">${foot}</div></div>`}
+LG.view.DONEPAGE=DONEPAGE;
+})(typeof window!=='undefined'?window:globalThis);
+
+/* ---- src/lg-ctl.js ---- */
+/* BRUUT logger-v1 · the logger's behaviour, as the app's logger behaves, with the system's motion:
+   - the red key logs the set you are on as prefilled (one tap); its check fills (confirm), the row turns emerald, the key's figures
+     roll to the next set, the rest starts by itself and drains round the key's check ring and along the rest card
+   - a tap on the current row's check logs it; on another open set's check it makes that set next (the app's rule); on a done set
+     it unchecks it (with Undo)
+   - a tap on a weight or reps box opens the number pad in place of the key and the switcher (Next → reps → Done)
+   - the switcher bar or a sideways swipe moves between lifts (1:1, the page spring, a flick commits); when a lift's last set is in,
+     its switcher icon turns emerald and the next lift slides in
+   - ⌄ puts the workout away (Home shows it live; other pages get the mini-bar); Finish → the sheet → the Done page → Home. */
+(function(root){
+const H=root.HOME,UI=root.UI,WK=root.WK,LG=root.LG,MO=root.MOTION,C=H.C,F=H.F,U=H.U,TN=H.TN,V=LG.view;
+const ctl={L:null,edit:null};LG.ctl=ctl;
+const B=()=>root.BRUUT,ctxOf=()=>B().ctx;
+const sessionLayer=()=>B()&&B().stack.find(x=>x.name==='session');
+const $=(el,s)=>el.querySelector(s),$$=(el,s)=>[...el.querySelectorAll(s)];
+const idOf=(Lf,s)=>s.warm?`w${Lf.warm.indexOf(s)}`:String(Lf.sets.indexOf(s));
+const setOf=(Lf,id)=>id==null?null:String(id)[0]==='w'?Lf.warm[+String(id).slice(1)]:Lf.sets[+id];
+ctl.setOf=setOf;ctl.idOf=idOf;
+/* ---------- paint: redraw parts in place (same element, same scroll; timers keep running) ---------- */
+function paint(L,{track=true,bottom=true,head=true}={}){if(!L||!L.el.isConnected||L.args.view==='done')return;const ctx=ctxOf(),el=L.el;
+  if(head){const hs=$(el,'[data-lgheadslot]'),had=!!$(el,'[data-lgfirst]');hs.innerHTML=V.HEAD(ctx);const has=!!$(el,'[data-lgfirst]');
+    if(had!==has){const col=$(el,'[data-pgcol]'),ct=V.contentTop(ctx),old=parseFloat(col.style.paddingTop);col.style.paddingTop=ct+'px';$(el,'.pgband').style.height=(ct+6)+'px';
+      MO.anim($(el,'[data-lgpager]'),[{transform:`translateY(${old-ct}px)`},{transform:'none'}],'settle')}}
+  if(track){$(el,'[data-lgpager]').innerHTML=V.TRACK(ctx);sizePager(L)}
+  if(bottom){$(el,'[data-lgbottom]').innerHTML=V.BOTTOM(ctx);L.restShown=!!LG.S.rest;centerSwitch(L);tick(L)}}
+/* a switcher with more lifts than fit scrolls; it keeps the lift on screen in view */
+function centerSwitch(L){const sw=$(L.el,'[data-lgswitch]');if(!sw||sw.scrollWidth<=sw.clientWidth+1)return;const t=$(sw,`[data-switch="${LG.S.view}"]`);if(t)sw.scrollLeft=Math.max(0,t.offsetLeft-(sw.clientWidth-t.offsetWidth)/2)}
+ctl.paint=o=>paint(sessionLayer(),o);
+function sizePager(L){const pg=$(L.el,'[data-lgpager]'),S=LG.S;if(!pg)return;const p=$(pg,`[data-lgpanel="${LG.order(S)[LG.pos(S)]}"]`);if(p)pg.style.height=p.offsetHeight+'px'}
+/* ---------- moving between lifts ---------- */
+function goTo(L,k,{v=0,anim=true}={}){const S=LG.S,ctx=ctxOf(),dv=ctx.dv,el=L.el;if(k<0||k>=S.lifts.length)return;closePad(L,{repaint:false});
+  const tr0=$(el,'[data-lgtrack]'),x0=tr0?(new DOMMatrix(getComputedStyle(tr0).transform)).m41:0;
+  const sw0=$(el,`[data-switch="${S.view}"] [data-swtile]`),r0=sw0&&sw0.getBoundingClientRect();
+  S.view=k;LG.save();paint(L,{head:false});
+  const tr=$(el,'[data-lgtrack]'),target=-LG.pos(S)*dv.W;
+  if(anim&&!MO.still()){tr.style.transform=`translate3d(${x0}px,0,0)`;L.psp&&L.psp.stop();
+    L.psp=new MO.Spring(x0,x=>{tr.style.transform=`translate3d(${x.toFixed(2)}px,0,0)`},{eps:.5});if(MO.rm()){L.psp.set(target);tr.animate([{opacity:.4},{opacity:1}],{duration:200})}else L.psp.to(target,'page',{v})}
+  /* the switcher's ring moves to the new lift on settle */
+  const sw1=$(el,`[data-switch="${S.view}"] [data-swtile]`);if(anim&&sw1&&r0){const r1=sw1.getBoundingClientRect();if(Math.abs(r1.left-r0.left)>.5)MO.anim(sw1,[{transform:`translateX(${r0.left-r1.left}px)`},{transform:'none'}],'settle',{rmKf:[{opacity:.3},{opacity:1}]})}
+  const sc=$(el,'[data-pgscroll]');if(sc.scrollTop>0)sc.scrollTo({top:0,behavior:MO.rm()||MO.still()?'auto':'smooth'})}
+ctl.goTo=(k,o)=>{const L=sessionLayer();if(L)goTo(L,k,o)};
+function wirePager(L){const el=L.el,ctx=ctxOf(),dv=ctx.dv;
+  el.addEventListener('pointerdown',e=>{const pg=e.target.closest('[data-lgpager]');if(!pg||e.button>0||ctl.edit)return;const tr=$(el,'[data-lgtrack]');if(!tr)return;
+    const S=LG.S,x0=e.clientX,y0=e.clientY,n=LG.order(S).length,p=LG.pos(S),base=-p*dv.W;let lock=null,pts=[[x0,performance.now()]],cur=(new DOMMatrix(getComputedStyle(tr).transform)).m41;
+    const was=L.psp&&L.psp.running;if(was)L.psp.stop();const start=cur;
+    const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;if(!lock){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;lock=Math.abs(dx)>Math.abs(dy)?'x':'y';if(lock==='y'){end();if(was)goTo(L,S.view,{});return}}
+      ctl.dragT=performance.now();pts.push([ev.clientX,performance.now()]);if(pts.length>8)pts.shift();
+      let x=start+dx;const lo=-(n-1)*dv.W,hi=0;if(x>hi)x=hi+MO.rubber(x-hi,dv.W);if(x<lo)x=lo-MO.rubber(lo-x,dv.W);tr.style.transform=`translate3d(${x.toFixed(2)}px,0,0)`;cur=x};
+    const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',upf);removeEventListener('pointercancel',upf)};
+    const upf=()=>{end();if(lock!=='x'){if(was&&lock==null)goTo(L,S.view,{});return}const v=MO.velocity(pts),f=(cur-base)/dv.W;let np=p;
+      if(v<-400||f<-.3)np=Math.min(n-1,p+1);else if(v>400||f>.3)np=Math.max(0,p-1);const o=LG.order(S);
+      L.psp=new MO.Spring(cur,x=>{tr.style.transform=`translate3d(${x.toFixed(2)}px,0,0)`},{eps:.5});
+      if(np!==p)goTo(L,o[np],{v});else L.psp.to(base,'page',{v})};
+    addEventListener('pointermove',mv);addEventListener('pointerup',upf);addEventListener('pointercancel',upf)});
+  el.addEventListener('touchmove',e=>{if(e.target.closest('[data-lgpager]')&&performance.now()-(ctl.dragT||0)<60)e.preventDefault()},{passive:false})}
+/* ---------- rest: the rest card's time and line, the key's ring ---------- */
+function tick(L){const el=L.el;if(!el.isConnected){clearInterval(L.lgtick);return}const S=LG.S;if(!S||L.args.view==='done')return;
+  const ck=$(el,'[data-lgclock]');if(ck)ck.textContent=LG.clock(LG.elapsed(S));
+  if(!ctl.edit&&!!S.rest!==!!$(el,'[data-lgrest]')){swapBottom(L);return}
+  const arc=$(el,'[data-keyarc]');if(!S.rest){if(arc)arc.style.strokeDashoffset=1;return}
+  const left=LG.restLeft(S),tot=S.rest.total,over=left<=0,t=$(el,'[data-restt]'),lab=$(el,'[data-restlab]'),dr=$(el,'[data-restdrain]');
+  if(over&&!S.rest.over){S.rest.over=true;MO.haptic('notification.warning','rest over')}
+  const frac=over?0:Math.max(0,Math.min(1,left/tot));
+  if(t){t.textContent=over?'+'+LG.clock(-left):LG.clock(Math.ceil(left));t.style.color=over?C.green:C.t}
+  if(lab){lab.textContent=over?'REST OVER':'REST';lab.style.color=over?C.green:C.g2}
+  if(dr)dr.style.transform=`scaleX(${frac.toFixed(4)})`;
+  if(arc)arc.style.strokeDashoffset=(1-frac).toFixed(4)}
+/* the loading card and the rest card trade places: a cross-rise on settle (Reduce Motion: a fade) */
+function swapBottom(L){const el=L.el,ctx=ctxOf(),bot=$(el,'[data-lgbottom]'),old=$(bot,'[data-lgrest],[data-lgload]');
+  const keep=old&&old.cloneNode(true);bot.innerHTML=V.BOTTOM(ctx);L.restShown=!!LG.S.rest;
+  const nu=$(bot,'[data-lgrest],[data-lgload]');if(!MO.still()&&nu){MO.anim(nu,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],'settle',{rmKf:[{opacity:0},{opacity:1}]});
+    if(keep){keep.style.pointerEvents='none';keep.style.zIndex=4;bot.appendChild(keep);const a=keep.animate([{opacity:1},{opacity:0}],{duration:160,easing:'ease-in',fill:'forwards'});a.finished.then(()=>keep.remove())}}
+  tick(L)}
+/* ---------- Undo ---------- */
+function toast(L,html,undo){const t=$(L.el,'[data-lgtoast]');if(!t)return;const X=V.LM(ctxOf().dv);t.style.top=((LG.S.rest?X.restTop:X.loadTop)-8-32)+'px';
+  t.innerHTML=`<span>${html}</span>${undo?`<span data-lgundo style="position:relative;height:24px;padding:0 10px;border-radius:12px;background:${C.s2};display:flex;align-items:center;font:700 13px/1 ${F};color:${C.blueT}"><span style="position:absolute;inset:-10px -6px"></span>Undo</span>`:''}`;
+  t.style.pointerEvents='auto';t.style.opacity=1;t.style.transform='translate(-50%,0)';if(!MO.still())MO.anim(t,[{opacity:0,transform:'translate(-50%,8px)'},{opacity:1,transform:'translate(-50%,0)'}],'settle',{rmKf:[{opacity:0},{opacity:1}]});
+  const u=$(t,'[data-lgundo]');if(u)u.onclick=ev=>{ev.stopPropagation();hideToast(L);undo()};clearTimeout(L.toastT);if(!MO.still())L.toastT=setTimeout(()=>hideToast(L),4000)}
+function hideToast(L){const t=$(L.el,'[data-lgtoast]');if(!t)return;t.style.pointerEvents='none';t.style.opacity=0;t.style.transform='translate(-50%,8px)'}
+ctl.toast=(h,u)=>{const L=sessionLayer();if(L)toast(L,h,u)};
+/* ---------- logging a set ---------- */
+function logSet(L,k,s,vals={}){const S=LG.S,Lf=S.lifts[k],ctx=ctxOf(),el=L.el,id=idOf(Lf,s),un=WK.u(ctx);closePad(L,{repaint:false});
+  const nb0=$(el,`[data-lgcard="${k}"] [data-now] [data-rowbg]`),nbR=nb0&&nb0.getBoundingClientRect();
+  const kl=$(el,'[data-kload]'),kl0=kl&&kl.textContent,wasDone=LG.isDone(Lf);
+  const res=LG.logSet(Lf,s,vals);MO.haptic('impact.medium','set done');
+  paint(L);
+  const row=$(el,`[data-lgcard="${k}"] [data-setrow="${id}"]`);
+  if(row){const ck=$(row,'[data-ck]'),fill=$(ck,'[data-ckfill]'),p=$(ck,'[data-ckp]'),bg=$(row,'[data-rowbg]');
+    MO.anim(fill,[{transform:'scale(.4)',opacity:.6},{transform:'none',opacity:1}],'confirm',{rmKf:[{opacity:0},{opacity:1}]});
+    if(p&&p.getAttribute('pathLength'))MO.anim(p,[{strokeDashoffset:1},{strokeDashoffset:0}],'confirm',{delay:60});
+    if(bg)MO.anim(bg,[{opacity:0},{opacity:1}],'settle');
+    if(res.rec){const best=$(el,`[data-lgcard="${k}"] [data-best]`);if(best)MO.anim(best,[{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],'settle',{delay:200,rmKf:[{opacity:0},{opacity:1}]});
+      $$(row,'[data-boxv]').forEach(b=>MO.anim(b,[{color:C.t},{color:C.gold}],'fill',{delay:100}));
+      const dot=$(el,`[data-switch="${k}"] [data-recdot]`);if(dot)MO.anim(dot,[{transform:'scale(0)'},{transform:'none'}],'confirm',{delay:300,rmKf:[{opacity:0},{opacity:1}]});
+      setTimeout(()=>MO.haptic('impact.soft','new best'),220)}}
+  /* the raised row moves to the next set (FLIP on settle) */
+  const nb1=$(el,`[data-lgcard="${k}"] [data-now] [data-rowbg]`);if(nb1&&nbR){const r1=nb1.getBoundingClientRect();if(Math.abs(r1.top-nbR.top)>.5)MO.anim(nb1,[{transform:`translateY(${nbR.top-r1.top}px)`},{transform:'none'}],'settle')}
+  const kl1=$(el,'[data-kload]');if(kl1&&kl0!=null&&kl0!==kl1.textContent)MO.rollFrom(kl1,kl0);
+  const fillb=$(el,`[data-switch="${k}"] [data-swfill]`);if(fillb){const L0=LG.doneCount(Lf)-1;MO.fill(fillb,{from:Math.max(0,L0)/Math.max(1,LG.doneCount(Lf))})}
+  if(!wasDone&&LG.isDone(Lf)){const ic=$(el,`[data-switch="${k}"] [data-swtile]`);if(ic)MO.anim(ic,[{transform:'perspective(160px) rotateY(-90deg)'},{transform:'none'}],'settle',{delay:120,rmKf:[{opacity:.3},{opacity:1}]});
+    const nk=LG.nowLift(S);if(nk>=0&&nk!==k){const t0=performance.now();clearTimeout(L.advT);L.advT=setTimeout(()=>{if(LG.S.view===k&&(ctl.touchT||0)<t0&&!ctl.edit)goTo(L,nk)},MO.still()?0:900)}}
+  keepVisible(L);
+  const W=w=>WK.w(ctx,w),undo=()=>{LG.unlog(Lf,s);LG.S.rest=null;paint(L)};
+  if(res.last)toast(L,`Every set is in · ${LG.counts().done} sets`,undo);
+  else if(res.rec)toast(L,`<span style="color:${C.gold}">New best</span> · est. max ${W(LG.bestE1(Lf))} → ${W(LG.E1(s.w,s.r))}`,undo);
+  else toast(L,`${s.warm?'Warm-up':'Set '+(Lf.sets.indexOf(s)+1)} · ${W(s.w)} ${un} × ${s.r}${s.r<s.tr?` <span style="color:${C.g2}">(${s.tr} planned)</span>`:''}`,undo);
+  syncHome();return res}
+ctl.logSet=(k,s,v)=>{const L=sessionLayer();if(L)return logSet(L,k,s,v)};
+function keepVisible(L){const el=L.el,X=V.LM(ctxOf().dv),nb=$(el,'[data-now] [data-rowbg]')||$(el,`[data-lgcard="${LG.S.view}"] [data-setrow]:last-child [data-rowbg]`),sc=$(el,'[data-pgscroll]');if(!nb||!sc)return;
+  const r=nb.getBoundingClientRect(),R=el.getBoundingClientRect(),limit=R.top+(ctl.edit?padTop(L):LG.S.rest?X.restTop:X.loadTop)-12,top=R.top+V.contentTop(ctxOf())+4;
+  const mode=MO.still()||MO.rm()?'auto':'smooth';if(r.bottom>limit)sc.scrollTo({top:sc.scrollTop+(r.bottom-limit),behavior:mode});else if(r.top<top)sc.scrollTo({top:Math.max(0,sc.scrollTop-(top-r.top)),behavior:mode})}
+const padTop=L=>{const p=$(L.el,'[data-lgpad]');return p?p.getBoundingClientRect().top-L.el.getBoundingClientRect().top:V.LM(ctxOf().dv).loadTop};
+ctl.keepVisible=()=>{const L=sessionLayer();if(L)keepVisible(L)};
+/* ---------- the number pad ---------- */
+function openPad(L,k,i,f){const Lf=LG.S.lifts[k],s=setOf(Lf,i);if(!s)return;ctl.edit={k,i:String(i),f,typed:null};if(LG.S.view!==k)LG.S.view=k;
+  paint(L,{head:false});const pad=$(L.el,'[data-lgpad]');if(pad&&!MO.still())MO.anim(pad,[{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],'sheet',{rmKf:[{opacity:0},{opacity:1}]});keepVisible(L)}
+function closePad(L,{repaint=true}={}){if(!ctl.edit)return;commit(L);ctl.edit=null;if(repaint){paint(L,{head:false})}}
+/* the typed value is kept on the set as soon as the field changes (weights stored in lb; kg values convert) */
+function commit(L){const e=ctl.edit;if(!e||e.typed==null||e.typed==='')return;const ctx=ctxOf(),Lf=LG.S.lifts[e.k],s=setOf(Lf,e.i),v=parseFloat(e.typed);if(!(v>=0))return;
+  if(e.f==='w'){const lb=ctx.unit==='kg'?Math.round(v/.45359*10)/10:v;s.w=lb;if(!s.done)s.tw=s.tw;}else s.r=Math.round(v);
+  if(s.done&&!s.warm&&Lf.rec===Lf.sets.indexOf(s)&&LG.E1(s.w,s.r)<=LG.bestE1(Lf))Lf.rec=-1;e.typed=null;LG.save()}
+function padKey(L,v){const e=ctl.edit;if(!e)return;const ctx=ctxOf(),Lf=LG.S.lifts[e.k],s=setOf(Lf,e.i),onW=e.f==='w',step=onW?(ctx.unit==='kg'?2.5:5):1;
+  const curV=()=>e.typed!=null&&e.typed!==''?parseFloat(e.typed):onW?WK.w(ctx,s.w):s.r;
+  if(/^\d$/.test(v)){e.typed=(e.typed==null?'':e.typed)+v;if(e.typed.replace('.','').length>5)e.typed=e.typed.slice(0,-1)}
+  else if(v==='.'){if(!onW)return;e.typed=(e.typed==null||e.typed==='')?'0.':e.typed.includes('.')?e.typed:e.typed+'.'}
+  else if(v==='⌫'){e.typed=(e.typed==null?String(curV()):e.typed).slice(0,-1)}
+  else if(v[0]==='+'||v[0]==='−'){const n=Math.max(0,curV()+(v[0]==='+'?step:-step));e.typed=String(+n.toFixed(2))}
+  else if(v==='Previous'){commit(L);const all=LG.all(Lf),ix=all.indexOf(s);if(e.f==='r')e.f='w';else if(ix>0){e.i=idOf(Lf,all[ix-1]);e.f='r'}e.typed=null;paint(L,{head:false,bottom:true});return}
+  else if(v==='Next'){commit(L);e.f='r';e.typed=null;paint(L,{head:false});return}
+  else if(v==='Done'){closePad(L);return}
+  /* live: the box shows the typed value, the comparison line follows */
+  const box=$(L.el,`[data-lgcard="${e.k}"] [data-setrow="${e.i}"] [data-box="${e.f}"] [data-boxv]`);if(box)box.textContent=e.typed===''?'':e.typed;
+  const bot=$(L.el,'[data-lgbottom]');bot.innerHTML=V.BOTTOM(ctxOf())}
+/* ---------- the route ---------- */
 UI.route('session',{kind:'page',enter:'zoom',noDraw:true,
-  render(ctx,{day}={}){const dv=ctx.dv,m=UI.M(dv),d=ctx.dayAt(day!=null?day:ctx.TODAY),l=d.lifts[0],nx=d.lifts[1],done=ctx.home.sets||[];
-    const head=`<div data-blk="shead" style="position:absolute;left:${m.G}px;right:${m.G}px;top:${m.hTop}px;height:${m.hH}px;display:flex;align-items:center;justify-content:space-between;z-index:3">
-      <div data-tap="close" data-btn="minimize" data-hit="44" aria-label="Put the workout away" style="position:relative;width:40px;height:40px;border-radius:50%;${UI.GLASS};display:grid;place-items:center;flex:none"><span style="position:absolute;inset:-2px"></span>${H.CHEV(16,C.t,'d')}</div>
-      <div style="position:absolute;left:52px;right:52px;text-align:center;font:600 17px/22px ${F};color:${C.t}">${d.name}</div>
-      <span data-timer style="font:600 15px/20px ${F};color:${C.redT};${TN}">0:00</span></div>`;
-    const body=`<div data-blk="title" style="margin:0 ${m.G}px">${H.EYE('Live · lift 1 of '+d.lifts.length,C.redT)}<div style="margin-top:4px;font:700 ${m.title}px/1 ${U};letter-spacing:-.04em;margin-left:-1.6px;color:${C.t};white-space:nowrap">${l.n}</div></div>
-      ${UI.CARD(dv,Array.from({length:l.s},(_,k)=>SETROW(dv,l,k,done.includes(k),k===l.s-1)).join(''),{mt:14,attr:'data-blk="sets" data-tile="sets"',pt:0,pb:0})}
-      <div data-blk="next" style="margin:12px ${m.G+m.P}px 0;font:500 13px/18px ${F};color:${C.g2};${TN}">Next · ${nx?`${nx.n} ${nx.w?nx.w+' × '+nx.r:''}`:'done after this'}</div>
-      <div data-blk="note" class="prop" style="margin:18px ${m.G+m.P}px 0;font:500 13px/18px ${F};color:${C.g3}">The logger (rest timer, weights, the other lifts) is not in this prototype; this is the hand-off into it. Check off sets, then Finish.</div>`;
-    const foot=`<div data-key="finish" data-tap="finish" style="position:relative;height:${dv.se?48:54}px;border-radius:${dv.se?24:27}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;font:800 17px/1 ${F};letter-spacing:.12em;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14)"><span data-klabel style="margin-right:-.12em">FINISH</span></div>`;
-    return `<div class="pg" data-page="session" style="z-index:40">
-      <div class="pgscroll" data-pgscroll><div class="pgcol" data-pgcol style="padding:${m.hTop+m.hH+16}px 0 ${dv.H-dv.navTop+24}px">${body}</div></div>
-      ${head}<div data-pgfoot data-blk="pgfoot" style="position:absolute;left:${m.G}px;right:${m.G}px;top:${dv.navTop+2}px;z-index:4">${foot}</div></div>`},
-  mount(el,ctx,a,L){const t0=Date.now(),tm=el.querySelector('[data-timer]');L.timer=setInterval(()=>{if(!el.isConnected){clearInterval(L.timer);return}const s=Math.floor((Date.now()-t0)/1000);tm.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)},
-  on:{setcheck(row,ctx,a,L){const k=+row.dataset.k,S=ctx.home.sets=ctx.home.sets||[],M=root.MOTION,ck=row.querySelector('[data-ck]'),fill=ck.querySelector('[data-ckfill]'),p=ck.querySelector('[data-ckp]'),fig=row.querySelector('[data-setfig]');
-      if(S.includes(k)){/* un-check: back to open, quietly */S.splice(S.indexOf(k),1);fill.style.transform='scale(0)';p.style.strokeDashoffset=1;ck.style.boxShadow=`inset 0 0 0 1.8px ${C.g3}`;fig.style.color=C.t;M.anim(fill,[{transform:'scale(1)'},{transform:'scale(0)'}],'settle',{rmKf:[{opacity:1},{opacity:0}]});return}
-      /* check: the disc fills from the centre on the confirm spring, the tick draws, the figures step back to grey */
-      S.push(k);M.haptic('impact.medium','set done');fill.style.transform='';p.style.strokeDashoffset=0;ck.style.boxShadow=`inset 0 0 0 1.8px ${C.green}`;fig.style.color=C.g1;
-      M.anim(fill,[{transform:'scale(.4)',opacity:.6},{transform:'none',opacity:1}],'confirm',{rmKf:[{opacity:0},{opacity:1}]});
-      M.anim(p,[{strokeDashoffset:1},{strokeDashoffset:0}],'confirm',{delay:60});
-      M.anim(fig,[{opacity:.6},{opacity:1}],'settle')},
-    finish(key,ctx,a,L){if(key.dataset.morphed)return;clearInterval(L.timer);
-      const day=a.day!=null?a.day:ctx.TODAY;
-      /* Home is redrawn behind the workout while ✓ Done holds (it covers Home), then the workout shrinks and Home's sequence plays */
-      setTimeout(()=>ctx.home.finishPrepare(day),root.MOTION.ease('confirm').duration);
-      root.MOTION.morph(key,{label:'DONE',hold:380}).then(()=>{ctx.home.finishPrepare(day);ctx.home.finishPlay()})}}});
+  render(ctx,a={}){const day=a.day!=null?a.day:ctx.TODAY;if(a.view==='done')return V.DONEPAGE(ctx);
+    if(!LG.S||LG.S.finished||LG.S.day!==day)LG.start(ctx,day);ctl.edit=ctl.edit&&a.keepEdit?ctl.edit:ctl.edit;return V.LOGGER(ctx)},
+  mount(el,ctx,a,L){ctl.L=L;clearInterval(L.lgtick);if(a.view==='done')return;
+    wirePager(L);sizePager(L);requestAnimationFrame(()=>sizePager(L));if(document.fonts)document.fonts.ready.then(()=>sizePager(L));
+    el.addEventListener('pointerdown',e=>{ctl.touchT=performance.now();
+      /* a tap outside the pad and the boxes closes the pad, as in the app */
+      if(ctl.edit&&!e.target.closest('[data-lgpad],[data-box],[data-tap="lgbox"]'))setTimeout(()=>closePad(L),0)},true);
+    L.lgtick=setInterval(()=>tick(L),250);centerSwitch(L);tick(L);
+    setTimeout(()=>{if(!el.isConnected)return;el.querySelectorAll('[data-lazy]').forEach(p=>{p.innerHTML=V.PANEL(ctxOf(),+p.dataset.lgpanel);p.removeAttribute('data-lazy')})},MO.still()?0:560);requestAnimationFrame(()=>keepVisible(L));
+    if(LG.S.frozen&&LG.S.frozen.toast)toast(L,LG.S.frozen.toast,()=>{})},
+  onTop(el,ctx,a,L){sizePager(L)},
+  on:{
+    lglog(t,ctx,a,L){if(performance.now()-(ctl.dragT||0)<250)return;const S=LG.S,Lf=S.lifts[S.view],s=LG.nextOpen(Lf);if(!s)return;logSet(L,S.view,s)},
+    lgcheck(t,ctx,a,L){if(performance.now()-(ctl.dragT||0)<250)return;const k=+t.dataset.k,Lf=LG.S.lifts[k],s=setOf(Lf,t.dataset.i);if(!s)return;
+      if(!s.done){const cur=LG.nextOpen(Lf);if(cur===s){logSet(L,k,s);return}
+        /* another open set: it becomes the one you are on (the app's "Make set N next"); its check then logs it */
+        Lf.active=t.dataset.i;LG.save();MO.haptic('selection','make next');const nb0=$(L.el,`[data-lgcard="${k}"] [data-now] [data-rowbg]`),r0=nb0&&nb0.getBoundingClientRect();paint(L,{head:false});
+        const nb1=$(L.el,`[data-lgcard="${k}"] [data-now] [data-rowbg]`);if(nb1&&r0){const r1=nb1.getBoundingClientRect();MO.anim(nb1,[{transform:`translateY(${r0.top-r1.top}px)`},{transform:'none'}],'settle')}return}
+      LG.unlog(Lf,s);paint(L);toast(L,`${s.warm?'Warm-up':'Set '+(Lf.sets.indexOf(s)+1)} unchecked`,()=>{LG.logSet(Lf,s);LG.S.rest=null;paint(L)});syncHome()},
+    lgbox(t,ctx,a,L){if(performance.now()-(ctl.dragT||0)<250)return;const k=+t.dataset.k,i=t.dataset.i,f=t.dataset.f;
+      if(ctl.edit&&ctl.edit.k===k&&ctl.edit.i===i&&ctl.edit.f===f)return;if(ctl.edit){commit(L)}openPad(L,k,i,f)},
+    lgpad(t,ctx,a,L){MO.press(t);padKey(L,t.dataset.v)},
+    lgjump(t,ctx,a,L){const k=+t.dataset.k;if(k<0)return;if(k!==LG.S.view)goTo(L,k)},
+    lgjumpnow(t,ctx,a,L){const k=LG.nowLift();if(k>=0)goTo(L,k)},
+    lgrminus(t,ctx,a,L){LG.adjustRest(-15);tick(L)},lgrplus(t,ctx,a,L){LG.adjustRest(15);tick(L)},lgrskip(t,ctx,a,L){LG.skipRest();tick(L);syncHome()},
+    lgwhy(t,ctx,a,L){const k=+t.dataset.k,Lf=LG.S.lifts[k],d=ctx.dayAt(LG.S.day),oi=d.lifts.findIndex(x=>x.n===Lf.n);
+      if(oi>=0&&!Lf.added&&!Lf.swapped)ctx.open('liftsheet',{day:LG.S.day,k:oi});else ctx.open('lg-menu',{k})},
+    lgplates(t,ctx,a,L){ctx.open('lg-plates',{k:+t.dataset.k})},
+    lgmenu(t,ctx,a,L){ctx.open('lg-menu',{k:+t.dataset.k})},
+    lgswap(t,ctx,a,L){ctx.open('lg-swap',{k:+t.dataset.k})},
+    lgaddset(t,ctx,a,L){const k=+t.dataset.k,Lf=LG.S.lifts[k];LG.addSet(Lf);paint(L,{head:false});const rows=$$(L.el,`[data-lgcard="${k}"] [data-setrow]`),r=rows[rows.length-1];
+      if(r)MO.anim(r,[{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],'settle',{rmKf:[{opacity:0},{opacity:1}]});toast(L,`Set ${Lf.sets.length} added`,()=>{Lf.sets.pop();paint(L)})},
+    lgwarm(t,ctx,a,L){const k=+t.dataset.k,Lf=LG.S.lifts[k];LG.addWarm(Lf);paint(L,{head:false});const r=$(L.el,`[data-lgcard="${k}"] [data-setrow="w0"]`);
+      if(r)MO.anim(r,[{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],'settle',{rmKf:[{opacity:0},{opacity:1}]});toast(L,`Warm-up added · ${WK.w(ctx,Lf.warm[0].w)} × ${Lf.warm[0].r}`,()=>{Lf.warm.shift();if(!Lf.warm.length)Lf.warmOn=false;paint(L)})},
+    lgnote(t,ctx,a,L){ctx.open('lg-note',{k:+t.dataset.k})},
+    lgadd(t,ctx,a,L){ctx.open('lg-add',{})},lgreorder(t,ctx,a,L){ctx.open('lg-reorder',{})},
+    lgunskip(t,ctx,a,L){LG.skip(+t.dataset.k,false);paint(L);syncHome()},
+    lgfinish(t,ctx,a,L){closePad(L);ctx.open('lg-finish',{})},
+    lgaway(t,ctx,a,L){closePad(L,{repaint:false});away(L)},
+    lgshare(t,ctx,a,L){ctx.open('lg-share',{})},
+    lgdnote(t,ctx,a,L){ctx.open('lg-note',{k:-1})},
+    lgdonehome(t,ctx,a,L){if(t.dataset.morphed)return;t.dataset.morphed='1';MO.press(t);const day=LG.lastDay??ctx.TODAY;ctx.home.finishPrepare(day);requestAnimationFrame(()=>ctx.home.finishPlay())}}});
+/* ---------- put away: the workout shrinks back into the day's card; Home shows it live ---------- */
+function away(L){const ctx=ctxOf();clearTimeout(L.advT);B().close();ctx.scn.live=true;LG.liveOn=true;if(root.PROTO)root.PROTO.renderAll();syncMini()}
+/* Finish → the Done page, in place (called by the finish sheet once ✓ DONE has held) */
+ctl.toDone=()=>{const L=sessionLayer(),ctx=ctxOf();if(!L)return;LG.lastDay=LG.S.day;const end=new Date(2026,11,10,18,51+LG.result.min);LG.doneEnded=`${end.getHours()-12}:${String(end.getMinutes()).padStart(2,'0')} PM`;
+  clearInterval(L.lgtick);ctl.edit=null;B().replace('session',{...L.args,view:'done'},L);MO.rise(L.el,{dir:'up'});ctx.scn.live=false;LG.liveOn=false;syncMini();
+  setTimeout(()=>{const st=B().stack;if(L.el.isConnected&&!L.closing&&st.length&&st[st.length-1]===L)ctx.home.finishPrepare(LG.lastDay)},MO.still()?0:700)};
+/* ---------- Home: the live card follows the session; elsewhere, the mini-bar ---------- */
+function syncHome(){if(!LG.liveOn)return;const lv=LG.live(ctxOf());if(!lv)return;
+  $$(document,'[data-lglive]').forEach(e=>{const k=e.dataset.lglive;if(k==='rest')e.textContent=lv.rest?`rest ${lv.rest}`:lv.setTxt.replace(/ of \d+$/,'').toLowerCase();if(k==='min')e.textContent=`${lv.min} min in`})}
+ctl.syncHome=syncHome;
+let mini=null;
+function syncMini(){const P=root.PROTO;if(!P)return;const st=B().stack,lv=LG.live(ctxOf());
+  const show=!!(LG.liveOn&&lv&&st.length&&!st.some(x=>x.name==='session')&&st.some(x=>x.kind==='page'));
+  if(!mini){mini=document.createElement('div');mini.setAttribute('data-lgmini','');P.scr.appendChild(mini);
+    mini.addEventListener('click',e=>{e.stopPropagation();MO.haptic('impact.light','resume');const L=B().open('session',{day:LG.S.day},{from:mini});if(L)L.zoomTo=mini})}
+  P.scr.classList.toggle('lgmini',show);if(!show){mini.style.display='none';return}
+  const dv=P.dv,m=UI.M(dv),covered=st.some(x=>x.kind==='page'&&!x.el.classList.contains('keepnav')),h=52,top=covered?dv.navTop+2:dv.navTop-10-h;
+  const rl=LG.restLeft(LG.S),tot=LG.S.rest?LG.S.rest.total:1,frac=rl!=null&&rl>0?rl/tot:0;
+  mini.style.cssText=`position:absolute;left:${m.G}px;right:${m.G}px;top:${top}px;height:${h}px;border-radius:${h/2}px;z-index:29;display:flex;align-items:center;gap:12px;padding:0 6px 0 8px;box-sizing:border-box;cursor:pointer;${UI.GLASS};background:rgba(31,39,46,.88);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px ${C.rim2},0 8px 22px rgba(0,0,0,.4)`;
+  mini.innerHTML=`<svg width="38" height="38" viewBox="0 0 48 48" style="display:block;flex:none;transform:rotate(-90deg)"><circle cx="24" cy="24" r="20" fill="none" stroke="${C.track}" stroke-width="5"/><circle cx="24" cy="24" r="20" fill="none" stroke="${C.t}" stroke-width="5" stroke-linecap="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:${(1-frac).toFixed(3)}"/></svg>
+    <span style="flex:1;min-width:0"><span style="display:block;font:600 15px/18px ${F};color:${C.t};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${lv.lift} · ${lv.setTxt.toLowerCase()}</span><span style="display:block;font:500 13px/16px ${F};color:${C.g2};white-space:nowrap;${TN}">${lv.rest?`rest <span style="color:${C.t};font-weight:600">${lv.rest}</span> · `:''}${lv.load?lv.load+' · ':''}${lv.el}</span></span>
+    <span style="height:40px;padding:0 14px;border-radius:20px;background:${C.red};color:${C.ink};display:flex;align-items:center;gap:7px;font:800 13px/1 ${F};letter-spacing:.08em;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.26)">${H.PLAY(10)}RESUME</span>`;
+  mini.style.display='flex'}
+ctl.syncMini=syncMini;
+setInterval(()=>{if(LG.liveOn){syncMini();syncHome()}},500);
+})(typeof window!=='undefined'?window:globalThis);
+
+/* ---- src/lg-sheets.js ---- */
+/* BRUUT logger-v1 · the sheets the logger opens. Quick answers and edits are sheets (the system's rule); the Done page is a page.
+     lg-set      this set, other than planned: the weight (steps of the kit, or the keypad) and the reps you did (one tap logs it);
+                 a done set: change it, uncheck it, note it, remove it
+     lg-plates   loading: plates a side for every set today and what to add between them, in lb and kg; dumbbells and pins
+     lg-menu     the lift's options: swap, add / remove a set, warm-ups, rest, the progression rule, note, superset, reorder, history, skip
+     lg-swap     swap the lift (today only, or every Push Day)
+     lg-add      add an exercise (suggested, search, a custom one)
+     lg-reorder  the lifts left, dragged into a new order
+     lg-note     a note on the lift, a set or the workout
+     lg-finish   finish: what is in, what is left open, the record; FINISH → ✓ DONE → the Done page; Keep going; Discard…
+     lg-discard  discard, confirmed
+     lg-resume   an interrupted workout comes back
+     lg-share    the share card */
+(function(root){
+const H=root.HOME,UI=root.UI,WK=root.WK,LG=root.LG,MO=root.MOTION,C=H.C,F=H.F,U=H.U,TN=H.TN;
+const I=()=>LG.ICONS,ctl=()=>LG.ctl;
+const P13=(t,c=C.g1,x='')=>`<div${UI.PN(t)} style="font:500 13px/18px ${F};color:${c};${x}">${t}</div>`;
+const P15=(t,c=C.g1,x='')=>`<div${UI.PN(t)} style="font:500 15px/20px ${F};color:${c};${x}">${t}</div>`;
+const un=ctx=>WK.u(ctx),W=(ctx,w)=>WK.w(ctx,w);
+const step=ctx=>ctx.unit==='kg'?2.5:5;
+const sess=()=>root.BRUUT.stack.find(x=>x.name==='session');
+const ROUND=(dv,inner,{tap='',attr='',s=48,bg=C.bar}={})=>`<div data-key="${tap}" data-tap="${tap}" ${attr} style="width:${s}px;height:${s}px;border-radius:50%;flex:none;background:${bg};box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px ${C.rim2};display:grid;place-items:center;font:600 15px/1 ${F};color:${C.t};${TN}">${inner}</div>`;
+const ROW=(dv,{icon='',label,detail='',tap='',attr='',chev=true,c=C.t,last=false,h=52})=>{const K=H.K1M(dv);return `<div data-row data-tap="${tap}" ${attr} style="position:relative;display:flex;align-items:center;gap:${(K.tx-K.gw+K.goff).toFixed(2)}px;height:${h}px">
+  <span style="width:${K.gw}px;margin-left:${(-K.goff).toFixed(2)}px;display:grid;place-items:center;flex:none;color:${C.g1}">${icon}</span>
+  <span style="flex:1;min-width:0;font:600 15px/20px ${F};color:${c};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</span>
+  <span style="display:flex;align-items:center;gap:6px;font:500 13px/18px ${F};color:${C.g2};white-space:nowrap;${TN}">${detail}${chev?`<span style="display:flex;margin-right:-2.5px">${H.CHEV(10,C.g2)}</span>`:''}</span>
+  ${last?'':`<span data-hair style="position:absolute;left:${K.tx}px;right:0;bottom:0;height:1px;background:${C.hair}"></span>`}</div>`};
+const SW=on=>`<span data-switch="${on?1:0}" style="position:relative;width:46px;height:28px;border-radius:14px;background:${on?C.green:C.bar};flex:none;transition:background .2s"><span style="position:absolute;top:2px;left:${on?20:2}px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .25s var(--e-settle,ease-out)"></span></span>`;
+
+/* ======================= this set ======================= */
+UI.route('lg-set',{kind:'sheet',
+  render(ctx,{k,i,pad=false,w=null}={}){const dv=ctx.dv,m=UI.M(dv),S=LG.S,L=S.lifts[k],s=ctl().setOf(L,i),edit=s.done,u=un(ctx),K=H.K1M(dv);
+    const cw=w!=null?w:W(ctx,s.w);const lab=s.warm?`warm-up ${L.warm.indexOf(s)+1}`:`set ${L.sets.indexOf(s)+1}`;
+    const p=L.type==='bar'?LG.plates(cw,u):null,wnote=L.type==='bar'?(p&&p.plates.length?`${p.plates.map(LG.fmtW).join(' + ')} a side`:'empty bar'):L.type==='db'?'each hand':'stack';
+    const lead=`<div data-blk="lead" style="margin:0 ${m.G}px;padding:0 ${m.P}px;font:500 13px/18px ${F};color:${C.g2};${TN}">Planned ${W(ctx,s.tw)} × ${s.tr}${L.prev&&!s.warm&&L.prev.reps[L.sets.indexOf(s)]!=null?` · last time ${W(ctx,L.prev.w)} × ${L.prev.reps[L.sets.indexOf(s)]}`:''}</div>`;
+    const wcard=pad?UI.CARD(dv,`${UI.LABELROW('Weight · type it',wnote)}
+        <div style="margin-top:8px;height:40px;display:flex;align-items:center;justify-content:center;gap:6px"><span data-wfig style="font:700 34px/1 ${U};letter-spacing:-.03em;color:${C.t};${TN}">${LG.fmtW(cw)}</span><span data-caret></span><span style="font:600 15px/1 ${F};color:${C.g2}">${u}</span></div>
+        <div data-pad style="margin-top:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(x=>`<div data-padkey="${x}" data-tap="pad" data-v="${x}" style="height:${dv.se?42:46}px;border-radius:${dv.se?21:23}px;background:${C.bar};display:grid;place-items:center;font:${/\d/.test(x)?`700 19px/1 ${U}`:`600 17px/1 ${F}`};color:${C.t}">${x}</div>`).join('')}</div>`,{bg:C.s2,mt:10,label:true,attr:'data-blk="wcard" data-tile="wcard"'})
+      :UI.CARD(dv,`${UI.LABELROW('Weight',`<span data-wnote>${wnote}</span>`)}
+        <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px">${ROUND(dv,UI.MINUSI(14,C.t,2.2),{tap:'wminus',attr:`aria-label="${step(ctx)} ${u} less"`})}
+          <span style="display:flex;align-items:baseline;gap:6px"><span data-wfig style="font:700 34px/1 ${U};letter-spacing:-.03em;color:${C.t};${TN}">${LG.fmtW(cw)}</span><span style="font:600 15px/1 ${F};color:${C.g2}">${u}</span></span>
+          ${ROUND(dv,UI.PLUSI(14,C.t,2.2),{tap:'wplus',attr:`aria-label="${step(ctx)} ${u} more"`})}</div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;font:500 13px/18px ${F};color:${C.g2};${TN}"><span>steps of ${step(ctx)} ${u}</span><span data-tap="typepad" data-hit="44" style="position:relative;color:${C.t};font-weight:600"><span style="position:absolute;inset:-12px -8px"></span>Type it</span></div>`,{bg:C.s2,mt:10,label:true,attr:'data-blk="wcard" data-tile="wcard"'});
+    const lo=Math.max(1,s.tr-7),hi=s.tr+2,chips=[];for(let r=lo;r<=hi;r++)chips.push(r);
+    const cur=edit?s.r:null;
+    const rcard=UI.CARD(dv,`${UI.LABELROW(edit?'Reps · tap to change':'Reps · tap what you did',`planned ${s.tr}`)}
+      <div data-reps style="margin-top:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px">${chips.map(r=>{const on=r===cur,tg=r===s.tr;
+        return `<div data-key="rep" data-tap="rep" data-r="${r}" style="position:relative;height:${dv.se?44:48}px;border-radius:${dv.se?22:24}px;background:${on?C.green:C.bar};display:grid;place-items:center;font:700 ${dv.se?17:19}px/1 ${U};letter-spacing:-.02em;color:${on?C.onGreen:C.t};${TN};box-shadow:${tg&&!on?`inset 0 0 0 2px ${C.t}`:`inset 0 1px 0 rgba(255,255,255,.08)`}">${r}</div>`}).join('')}</div>
+      <div style="margin-top:8px;font:500 13px/18px ${F};color:${C.g2}">${edit?'The rest of the lift keeps its targets.':`${s.tr} logs it as planned. Fewer is fine: it counts, and next time repeats this weight.`}</div>`,{bg:C.s2,mt:10,label:true,attr:'data-blk="rcard" data-tile="rcard"'});
+    const foot=edit?`<div data-blk="setacts" style="margin:14px ${m.G}px 0;display:flex;gap:10px">${UI.KEY(dv,'Uncheck',{tap:'uncheck',h:44,flex:1,bg:C.s2,attr:'data-btn="uncheck"'})}${UI.KEY(dv,s.note?'Edit note':'Note',{tap:'snote',h:44,flex:1,bg:C.s2,icon:I().NOTEI(14,C.t),attr:'data-btn="snote"'})}</div>
+        ${s.warm?'':`<div data-tap="sremove" data-hit="44" style="position:relative;margin:18px ${m.G}px 0;text-align:center;font:600 15px/20px ${F};color:${C.g1}"><span style="position:absolute;inset:-12px 0"></span>Remove this set</div>`}`
+      :`<div data-blk="setacts" style="margin:12px ${m.G}px 0;display:flex;gap:10px">${UI.KEY(dv,s.note?'Edit note':'Note for this set',{tap:'snote',h:44,flex:1,bg:C.s2,icon:I().NOTEI(14,C.t),attr:'data-btn="snote"'})}</div>`;
+    return UI.SHEET(dv,{id:'lg-set',title:`${L.n} · ${lab}`,right:'Cancel',body:lead+wcard+rcard+foot})},
+  on:{
+    wminus(t,ctx,a,L){a.w=Math.max(0,(a.w??W(ctx,ctl().setOf(LG.S.lifts[a.k],a.i).w))-step(ctx));upd(L,ctx,a)},
+    wplus(t,ctx,a,L){a.w=(a.w??W(ctx,ctl().setOf(LG.S.lifts[a.k],a.i).w))+step(ctx);upd(L,ctx,a)},
+    typepad(t,ctx,a,L){a.pad=true;a.typed='';root.BRUUT.replace('lg-set',a,L);L.h=L.el.getBoundingClientRect().height},
+    pad(t,ctx,a,L){const v=t.dataset.v;a.typed=a.typed||'';if(v==='⌫')a.typed=a.typed.slice(0,-1);else if(a.typed.length<5&&!(v==='.'&&a.typed.includes('.')))a.typed+=v;
+      a.w=a.typed?parseFloat(a.typed)||0:W(ctx,ctl().setOf(LG.S.lifts[a.k],a.i).w);const f=L.el.querySelector('[data-wfig]');f.textContent=a.typed||'0';MO.press(t)},
+    rep(t,ctx,a,L){const S=LG.S,Lf=S.lifts[a.k],s=ctl().setOf(Lf,a.i),r=+t.dataset.r,wlb=a.w!=null?(ctx.unit==='kg'?Math.round(a.w/.45359/5)*5||a.w/.45359:a.w):s.w;
+      t.style.background=C.green;t.style.color=C.onGreen;MO.anim(t,[{transform:'scale(.9)'},{transform:'none'}],'confirm');
+      setTimeout(()=>{ctx.close();if(s.done){s.r=r;s.w=wlb;if(!s.warm&&Lf.rec===Lf.sets.indexOf(s)&&LG.E1(s.w,s.r)<=LG.bestE1(Lf))Lf.rec=-1;LG.save();ctl().paint();ctl().toast(`${s.warm?'Warm-up':'Set '+(Lf.sets.indexOf(s)+1)} changed · ${W(ctx,s.w)} × ${r}`)}
+        else ctl().logSet(a.k,s,{w:wlb,r})},MO.still()?0:140)},
+    uncheck(t,ctx,a,L){const Lf=LG.S.lifts[a.k],s=ctl().setOf(Lf,a.i);LG.unlog(Lf,s);ctx.close();ctl().paint();ctl().toast(`${s.warm?'Warm-up':'Set '+(Lf.sets.indexOf(s)+1)} unchecked`,()=>{LG.logSet(Lf,s);LG.S.rest=null;ctl().paint()})},
+    snote(t,ctx,a,L){ctx.open('lg-note',{k:a.k,i:a.i},{closeFirst:true})},
+    sremove(t,ctx,a,L){const Lf=LG.S.lifts[a.k],s=ctl().setOf(Lf,a.i);if(Lf.sets.length<=1){ctx.toast('A lift keeps at least one set','');return}const ix=Lf.sets.indexOf(s);Lf.sets.splice(ix,1);if(Lf.rec===ix)Lf.rec=-1;LG.save();ctx.close();ctl().paint();
+      ctl().toast(`Set ${ix+1} removed`,()=>{Lf.sets.splice(ix,0,s);LG.save();ctl().paint()})}}});
+function upd(L,ctx,a){const f=L.el.querySelector('[data-wfig]');if(f)MO.roll(f,LG.fmtW(a.w));const Lf=LG.S.lifts[a.k];if(Lf.type==='bar'){const p=LG.plates(a.w,un(ctx)),n=L.el.querySelector('[data-wnote]');if(n)n.textContent=p.plates.length?`${p.plates.map(LG.fmtW).join(' + ')} a side`:'empty bar'}}
+
+/* ======================= loading ======================= */
+const PLH={45:[124,15],35:[112,14],25:[96,13],10:[70,11],5:[54,9],2.5:[44,7],20:[118,15],15:[104,13],1.25:[38,6]};
+function BARBELL(dv,plates,unit,{w=320}={}){const h=132,cy=h/2,sleeve=w*.36,mid=w/2;let s='';
+  /* the bar, sleeves and collars, then the plates from the collar outward on both sides */
+  s+=`<rect x="0" y="${cy-3}" width="${w}" height="6" rx="3" fill="${C.bar}"/><rect x="${sleeve-8}" y="${cy-9}" width="6" height="18" rx="2" fill="${C.g3}"/><rect x="${w-sleeve+2}" y="${cy-9}" width="6" height="18" rx="2" fill="${C.g3}"/>`;
+  const draw=dir=>{let x=dir<0?sleeve-10:w-sleeve+10;plates.forEach(p=>{const kk=unit==='kg'&&p===25?'25':String(p);const [ph,pw]=PLH[p]||[60,10];const xx=dir<0?x-pw:x;
+      s+=`<rect x="${xx.toFixed(1)}" y="${(cy-ph/2).toFixed(1)}" width="${pw}" height="${ph}" rx="3" fill="${C.t}"/>`;x+=dir*(pw+2)})};
+  draw(-1);draw(1);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;margin:0 auto">${s}</svg>`}
+UI.route('lg-plates',{kind:'sheet',
+  render(ctx,{k=0,unit=null}={}){const dv=ctx.dv,m=UI.M(dv),L=LG.S.lifts[k],K=H.K1M(dv),u=unit||un(ctx),cv=w=>u==='kg'?(ctx.unit==='kg'?w:Math.round(w*.45359/2.5)*2.5):(ctx.unit==='kg'?Math.round(w/.45359/5)*5:w);
+    const open=LG.nextOpen(L)||L.sets[0],now=cv(WK.w(ctx,open.w)),p=LG.plates(now,u);let body='';
+    body+=`<div data-blk="useg" style="margin:0 ${m.G}px">${UI.SEG([['lb','lb'],['kg','kg']],u,{tap:'unit'})}</div>`;
+    if(L.type==='bar'){
+      body+=UI.CARD(dv,`${UI.LABELROW(`${open.warm?'Warm-up '+(L.warm.indexOf(open)+1):'Set '+(L.sets.indexOf(open)+1)} · ${now} ${u}`,`${p.bar} ${u} bar`)}
+        <div style="margin-top:12px">${BARBELL(dv,p.plates,u,{w:dv.W-2*m.G-2*m.P})}</div>
+        <div style="margin-top:10px;text-align:center;font:700 ${dv.se?19:22}px/1.2 ${U};letter-spacing:-.03em;color:${C.t};${TN}">${p.plates.length?p.plates.map(LG.fmtW).join(' + '):'Empty bar'}<span style="font:600 13px/1 ${F};color:${C.g2};letter-spacing:0"> ${p.plates.length?'a side':''}</span></div>
+        <div style="margin-top:4px;text-align:center;font:500 13px/18px ${F};color:${C.g2};${TN}">${p.bar} bar + ${LG.fmtW(p.side)} a side = ${now} ${u}</div>`,{bg:C.s2,mt:12,label:true,attr:'data-blk="bar" data-tile="bar"'});
+      const all=LG.all(L);let prev=null;
+      const rows=all.map((s,j)=>{const w=cv(WK.w(ctx,s.w)),pp=LG.plates(w,u),lab=s.warm?`W${L.warm.indexOf(s)+1}`:`${L.sets.indexOf(s)+1}`;
+        let add='';if(prev){const a=pp.plates.slice(),b=prev.plates.slice();const same=a.length===b.length&&a.every((x,i)=>x===b[i]);
+          if(same)add='no change';else{let common=0;while(common<b.length&&b[common]===a[common])common++;const rem=b.slice(common),ad=a.slice(common);add=`${rem.length?'take off '+rem.map(LG.fmtW).join(' + ')+(ad.length?', ':''):''}${ad.length?'add '+ad.map(LG.fmtW).join(' + '):''} a side`}}
+        prev=pp;const cur=s===open;
+        return `<div style="position:relative;display:flex;align-items:center;gap:0;height:${add?52:44}px">
+          <span style="width:${K.tx+10}px;flex:none;font:${cur?700:600} 15px/20px ${F};color:${cur?C.t:C.g1}">${lab}</span>
+          <span style="flex:1;min-width:0"><span style="display:block;font:600 15px/20px ${F};color:${s.done?C.g1:C.t};${TN}">${w} ${u} <span style="color:${C.g2};font-weight:500">· ${pp.plates.length?pp.plates.map(LG.fmtW).join(' + ')+' a side':'empty bar'}</span></span>${add?`<span style="display:block;font:500 13px/18px ${F};color:${C.g2};${TN}">${add}</span>`:''}</span>
+          ${s.done?H.CHECK(14,C.green,2.2):''}${j<all.length-1?`<span style="position:absolute;left:${K.tx}px;right:0;bottom:0;height:1px;background:${C.hair}"></span>`:''}</div>`}).join('');
+      body+=UI.CARD(dv,`${UI.LABELROW('Every set today','what to change between them')}<div style="margin-top:4px">${rows}</div>`,{bg:C.s2,mt:10,label:true,pb:6,attr:'data-blk="sets" data-tile="sets"'});
+      body+=`<div style="margin:10px ${m.G+m.P}px 0">${P13(`Plates from a standard ${u==='kg'?'kg':'lb'} set. Your own plates and bar are in Settings › Equipment.`,C.g2)}</div>`}
+    else if(L.type==='db')body+=UI.CARD(dv,`${UI.LABELROW('Dumbbells','each hand')}<div style="margin-top:8px;display:flex;align-items:baseline;gap:8px">${H.NUM(now,34,u,{us:15})}<span style="font:500 15px/20px ${F};color:${C.g1}">in each hand · ${now*2} ${u} total</span></div>
+        ${P13(`Volume counts both hands. If the ${now}s are taken, the nearest pair is ${now-step(ctx)} or ${now+step(ctx)}; change it on the set and the rule still reads the set as it was.`,C.g2,'margin-top:8px')}`,{bg:C.s2,mt:12,label:true,attr:'data-blk="db" data-tile="db"'});
+    else body+=UI.CARD(dv,`${UI.LABELROW('Stack','pin')}<div style="margin-top:8px;display:flex;align-items:baseline;gap:8px">${H.NUM(now,34,u,{us:15})}<span style="font:500 15px/20px ${F};color:${C.g1}">pin on the stack</span></div>${P13('Stacks differ between machines. The plan follows the number on this one.',C.g2,'margin-top:8px')}`,{bg:C.s2,mt:12,label:true,attr:'data-blk="stack" data-tile="stack"'});
+    return UI.SHEET(dv,{id:'lg-plates',title:`Loading · ${L.n}`,body})},
+  on:{unit(t,ctx,a,L){a.unit=t.dataset.segK;root.BRUUT.replace('lg-plates',a,L)}}});
+
+/* ======================= the lift's options ======================= */
+UI.route('lg-menu',{kind:'sheet',
+  render(ctx,{k=0}={}){const dv=ctx.dv,m=UI.M(dv),S=LG.S,L=S.lifts[k],u=un(ctx),last=k===S.lifts.length-1;
+    const RI=(s)=>`<span style="display:flex">${s}</span>`;
+    const rest=`<span style="display:flex;align-items:center;gap:8px">${ROUND(dv,UI.MINUSI(11,C.t,2),{tap:'restminus',s:32,attr:'data-hit="44" aria-label="Rest 15 seconds less"'})}<span data-restv style="width:40px;text-align:center;font:600 15px/20px ${F};color:${C.t};${TN}">${LG.clock(L.rest)}</span>${ROUND(dv,UI.PLUSI(11,C.t,2),{tap:'restplus',s:32,attr:'data-hit="44" aria-label="Rest 15 seconds more"'})}</span>`;
+    let body=UI.CARD(dv,[ROW(dv,{icon:UI.SWAPI(16,C.g1),label:'Swap exercise',tap:'mswap',detail:'today or always'}),
+      ROW(dv,{icon:UI.PLUSI(13,C.g1,2),label:'Add a set',tap:'maddset',detail:`${L.sets.length} now`,chev:false}),
+      ROW(dv,{icon:UI.MINUSI(13,C.g1,2),label:'Remove a set',tap:'mremset',detail:L.sets.filter(s=>!s.done).length?'the last open one':'none open',chev:false}),
+      ROW(dv,{icon:UI.RAMPI(17,C.g1),label:'Warm-up sets',tap:'mwarm',detail:SW(L.warmOn),chev:false}),
+      `<div style="position:relative;display:flex;align-items:center;gap:${(H.K1M(dv).tx-H.K1M(dv).gw+H.K1M(dv).goff).toFixed(2)}px;height:52px"><span style="width:${H.K1M(dv).gw}px;margin-left:${(-H.K1M(dv).goff).toFixed(2)}px;display:grid;place-items:center;color:${C.g1}">${H.ICON('rest',17,C.g1,null,{center:true})}</span><span style="flex:1;font:600 15px/20px ${F};color:${C.t}">Rest between sets</span>${rest}</div>`].join(''),{bg:C.s2,mt:4,pt:2,pb:2,attr:'data-blk="m1" data-tile="m1"'});
+    const r=L.meta.rule;
+    body+=UI.CARD(dv,`${UI.LABELROW('Progression · set at Start, kept all workout')}<div style="margin-top:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[['Rep range',r[0]],['Reps to add',r[1]],['Weight to add',r[2]]].map(([a,b])=>`<div><div style="font:600 11px/14px ${F};letter-spacing:.06em;text-transform:uppercase;color:${C.g2}">${a}</div><div style="margin-top:3px;font:600 15px/20px ${F};color:${C.t};${TN}">${LG.txt(ctx,b)}</div></div>`).join('')}</div>
+      ${P13(`${LG.txt(ctx,L.meta.ruleTxt)}. A set short repeats the weight. Change it in the routine; today keeps the targets it started with.`,C.g2,'margin-top:8px')}`,{bg:C.s2,mt:10,label:true,attr:'data-blk="m2" data-tile="m2"'});
+    body+=UI.CARD(dv,[ROW(dv,{icon:I().NOTEI(15,C.g1),label:L.note?'Edit note':'Note',tap:'mnote',detail:L.note?'1 note':''}),
+      ROW(dv,{icon:`<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3.5h4v9H3M13 3.5H9v9h4" fill="none" stroke="${C.g1}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,label:S.pair&&S.pair[0]===k?'Split the superset':'Superset with next lift',tap:'mpair',detail:last?'no next lift':S.pair&&S.pair[0]===k?S.lifts[k+1].n:last?'':S.lifts[k+1].n,chev:false}),
+      ROW(dv,{icon:I().REORDI(15,C.g1),label:'Reorder lifts',tap:'mreorder'}),
+      ROW(dv,{icon:UI.RAMPI(17,C.g1),label:'History and records',tap:'mhist',detail:L.meta.best?`best ${W(ctx,L.meta.best[0])} × ${L.meta.best[1]}`:'',last:true})].join(''),{bg:C.s2,mt:10,pt:2,pb:2,attr:'data-blk="m3" data-tile="m3"'});
+    body+=`<div data-blk="m4" style="margin:${m.gap+8}px ${m.G}px 0">${UI.KEY(dv,L.skipped?'Undo skip':'Skip for today',{tap:'mskip',h:44,bg:'transparent',c:C.g1,attr:'data-btn="mskip"'})}</div>
+      <div style="margin:8px ${m.G+m.P}px 0">${P13('Skipped sets don’t count and next time repeats these targets.',C.g2,'text-align:center')}</div>`;
+    return UI.SHEET(dv,{id:'lg-menu',title:L.n,body})},
+  on:{
+    mswap(t,ctx,a){ctx.open('lg-swap',{k:a.k},{closeFirst:true})},
+    maddset(t,ctx,a){LG.addSet(LG.S.lifts[a.k]);ctx.close();ctl().paint();ctl().toast(`Set ${LG.S.lifts[a.k].sets.length} added`,()=>{LG.S.lifts[a.k].sets.pop();ctl().paint()})},
+    mremset(t,ctx,a){if(LG.removeSet(LG.S.lifts[a.k])){ctx.close();ctl().paint();ctl().toast('Last open set removed')}else ctx.toast('No open set to remove','')},
+    mwarm(t,ctx,a,L){const Lf=LG.S.lifts[a.k];Lf.warmOn=!Lf.warmOn;if(Lf.warmOn&&!Lf.warm.length)Lf.warm=WK.warm(ctx,{w:Lf.w}).map(([w,r])=>({w,r,tw:w,tr:r,done:false,warm:true,note:''}));
+      if(Lf.warmOn&&!Lf.warm.length)Lf.warm=[{w:Math.round(Lf.w*.5/5)*5,r:8,tw:Math.round(Lf.w*.5/5)*5,tr:8,done:false,warm:true,note:''}];LG.save();
+      const sw=t.querySelector('[data-switch]');if(sw){sw.outerHTML=SW(Lf.warmOn)}ctl().paint()},
+    restminus(t,ctx,a,L){const Lf=LG.S.lifts[a.k];Lf.rest=Math.max(15,Lf.rest-15);L.el.querySelector('[data-restv]').textContent=LG.clock(Lf.rest);LG.save();ctl().paint({track:true,strip:false,dock:false,up:false})},
+    restplus(t,ctx,a,L){const Lf=LG.S.lifts[a.k];Lf.rest=Math.min(600,Lf.rest+15);L.el.querySelector('[data-restv]').textContent=LG.clock(Lf.rest);LG.save();ctl().paint({track:true,strip:false,dock:false,up:false})},
+    mnote(t,ctx,a){ctx.open('lg-note',{k:a.k},{closeFirst:true})},
+    mpair(t,ctx,a){const S=LG.S;if(S.pair&&S.pair[0]===a.k){S.pair=null}else if(a.k<S.lifts.length-1){S.pair=[a.k,a.k+1];S.view=a.k}LG.save();ctx.close();ctl().paint();ctl().toast(S.pair?`Superset · ${S.lifts[a.k].n} + ${S.lifts[a.k+1].n}`:'Superset split')},
+    mreorder(t,ctx){ctx.open('lg-reorder',{},{closeFirst:true})},
+    mhist(t,ctx,a){const Lf=LG.S.lifts[a.k],d=ctx.dayAt(LG.S.day),oi=d.lifts.findIndex(x=>x.n===Lf.n);if(oi>=0)ctx.open('liftsheet',{day:LG.S.day,k:oi},{closeFirst:true});else ctx.toast('No history yet for this lift','')},
+    mskip(t,ctx,a){const Lf=LG.S.lifts[a.k],on=!Lf.skipped;LG.skip(a.k,on);ctx.close();if(on&&LG.S.view===a.k){const nk=LG.nowLift();if(nk>=0)ctl().goTo(nk);else ctl().paint()}else ctl().paint();
+      ctl().toast(on?`${Lf.n} skipped`:`${Lf.n} is back`,on?()=>{LG.skip(a.k,false);ctl().paint()}:null)}}});
+
+/* ======================= swap ======================= */
+UI.route('lg-swap',{kind:'sheet',
+  render(ctx,{k=0,scope='today'}={}){const dv=ctx.dv,m=UI.M(dv),L=LG.S.lifts[k],K=H.K1M(dv),u=un(ctx),alts=LG.ALT[L.n]||LG.ALT['*'];
+    const rows=alts.map((a,j)=>`<div data-row data-tap="pick" data-j="${j}" style="position:relative;display:flex;align-items:center;height:60px;gap:${(K.tx-(K.gw-K.goff)).toFixed(3)}px">
+      <span style="width:${K.gw}px;margin-left:${(-K.goff).toFixed(3)}px;display:grid;place-items:center;flex:none">${H.ICON(a[1],K.gw,C.g1,a[0])}</span>
+      <div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span style="font:600 15px/20px ${F};color:${C.t}">${a[0]}</span>${a[2]?H.NUM(W(ctx,a[2]),17,u,{us:11}):`<span style="font:600 13px/18px ${F};color:${C.g1}">body</span>`}</div>
+        <div style="display:flex;justify-content:space-between;font:500 13px/18px ${F};color:${C.g2};${TN}"><span>${a[5]}</span><span>${L.sets.length} × ${a[3]}${a[4]?' · each hand':''}</span></div></div>
+      ${j<alts.length-1?`<span data-hair style="position:absolute;left:${K.tx}px;right:0;bottom:0;height:1px;background:${C.hair}"></span>`:''}</div>`).join('');
+    const body=`<div style="margin:0 ${m.G}px">${UI.SEG([['today','Today only'],['always','Every Push Day']],scope,{tap:'scope'})}</div>
+      ${UI.CARD(dv,`${UI.LABELROW(`Instead of ${L.n}`,'same muscles · your kit')}<div style="margin-top:2px">${rows}</div>`,{bg:C.s2,mt:10,label:true,pb:4,attr:'data-blk="alts" data-tile="alts"'})}
+      <div style="margin:10px ${m.G+m.P}px 0">${P13(scope==='today'?`Done sets of ${L.n} stay in today’s record. Next Push Day it is back at ${W(ctx,L.w)}.`:`From now on Push Day has the new lift. ${L.n}’s history stays on its page.`,C.g2)}</div>
+      <div style="margin:12px ${m.G}px 0">${UI.KEY(dv,'Search all exercises',{tap:'search',h:44,bg:C.s2,attr:'data-btn="search"'})}</div>`;
+    return UI.SHEET(dv,{id:'lg-swap',title:`Swap ${L.n}`,right:'Cancel',body})},
+  on:{scope(t,ctx,a,L){a.scope=t.dataset.segK;root.BRUUT.replace('lg-swap',a,L)},search(t,ctx){ctx.toast('Opens the exercise library','')},
+    pick(t,ctx,a){const L=LG.S.lifts[a.k],alt=(LG.ALT[L.n]||LG.ALT['*'])[+t.dataset.j];const old=LG.swap(a.k,alt,ctx);ctx.close();ctl().paint();ctl().toast(`${old.n} → ${alt[0]} · ${a.scope==='always'?'every Push Day':'today only'}`,()=>{LG.unswap(a.k);ctl().paint()})}}});
+
+/* ======================= add ======================= */
+UI.route('lg-add',{kind:'sheet',
+  render(ctx){const dv=ctx.dv,m=UI.M(dv),K=H.K1M(dv),u=un(ctx);
+    const rows=LG.ADD.map((a,j)=>`<div data-row data-tap="add" data-j="${j}" style="position:relative;display:flex;align-items:center;height:60px;gap:${(K.tx-(K.gw-K.goff)).toFixed(3)}px">
+      <span style="width:${K.gw}px;margin-left:${(-K.goff).toFixed(3)}px;display:grid;place-items:center;flex:none">${H.ICON(a[1],K.gw,C.g1,a[0])}</span>
+      <div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><span style="font:600 15px/20px ${F};color:${C.t}">${a[0]}</span><span style="font:500 13px/18px ${F};color:${C.g2}">${a[6]}</span></div>
+        <div style="font:500 13px/18px ${F};color:${C.g2};${TN}">${a[5]}</div></div>
+      <span style="width:32px;height:32px;border-radius:16px;background:${C.bar};display:grid;place-items:center;flex:none">${UI.PLUSI(11,C.t,2)}</span>
+      ${j<LG.ADD.length-1?`<span data-hair style="position:absolute;left:${K.tx}px;right:0;bottom:0;height:1px;background:${C.hair}"></span>`:''}</div>`).join('');
+    const body=`<div data-blk="search" style="margin:0 ${m.G}px;height:40px;border-radius:20px;background:${C.s2};box-shadow:inset 0 0 0 1px ${C.rim2};display:flex;align-items:center;gap:8px;padding:0 14px;font:500 15px/20px ${F};color:${C.g2}"><svg width="15" height="15" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5" fill="none" stroke="${C.g2}" stroke-width="1.8"/><path d="M11 11l3.4 3.4" stroke="${C.g2}" stroke-width="1.8" stroke-linecap="round"/></svg>Search 312 exercises</div>
+      ${UI.CARD(dv,`${UI.LABELROW('Fits Push Day','from your history')}<div style="margin-top:2px">${rows}</div>`,{bg:C.s2,mt:10,label:true,pb:4,attr:'data-blk="adds" data-tile="adds"'})}
+      <div style="margin:10px ${m.G}px 0">${UI.KEY(dv,'Create a custom exercise',{tap:'custom',h:44,bg:C.s2,icon:UI.PLUSI(12,C.t,2),attr:'data-btn="custom"'})}</div>
+      <div style="margin:10px ${m.G+m.P}px 0">${P13('Added lifts go to the end, prefilled from your last time. They count today and don’t change the routine.',C.g2)}</div>`;
+    return UI.SHEET(dv,{id:'lg-add',title:'Add exercise',right:'Cancel',body})},
+  on:{add(t,ctx){const a=LG.ADD[+t.dataset.j],k=LG.add(a,ctx);ctx.close();ctl().paint();ctl().goTo(k);ctl().toast(`${a[0]} added`,()=>{LG.S.lifts.pop();if(LG.S.view>=LG.S.lifts.length)LG.S.view=LG.S.lifts.length-1;ctl().paint()})},
+    custom(t,ctx){const k=LG.add(['Landmine Press','landmine',45,10,0,'',''],ctx);LG.S.lifts[k].addedTxt='a guess: start light';ctx.close();ctl().paint();ctl().goTo(k);ctl().toast('Landmine Press created and added')}}});
+
+/* ======================= reorder (drag) ======================= */
+UI.route('lg-reorder',{kind:'sheet',
+  render(ctx){const dv=ctx.dv,m=UI.M(dv),K=H.K1M(dv),S=LG.S,u=un(ctx),rh=56;
+    const rows=S.lifts.map((L,i)=>{const done=LG.isDone(L)||LG.doneCount(L)>0;return `<div data-rorow="${i}" ${done?'data-locked="1"':''} style="position:absolute;left:0;right:0;top:${i*rh}px;height:${rh}px;display:flex;align-items:center;gap:${(K.tx-(K.gw-K.goff)).toFixed(3)}px;background:${C.s2};border-radius:14px">
+      <span style="width:${K.gw}px;margin-left:${(-K.goff).toFixed(3)}px;display:grid;place-items:center;flex:none">${H.ICON(L.key,K.gw,done?C.g3:C.g1,L.n)}</span>
+      <div style="flex:1;min-width:0"><div style="font:600 15px/20px ${F};color:${done?C.g1:C.t}">${L.n}</div><div style="font:500 13px/18px ${F};color:${C.g2};${TN}">${done?(LG.isDone(L)?'done':`${LG.doneCount(L)} of ${L.sets.length} done · stays`):`${L.sets.length} × ${L.sets[0].tr} · ${W(ctx,L.w)} ${u}`}</div></div>
+      <span data-grip="${i}" style="width:44px;height:44px;margin-right:-8px;display:grid;place-items:center;flex:none;touch-action:none">${done?UI.LOCKI(C.g3):UI.GRIP(C.g1)}</span>
+      <span style="position:absolute;left:${K.tx}px;right:0;bottom:0;height:1px;background:${C.hair}"></span></div>`}).join('');
+    const body=UI.CARD(dv,`${UI.LABELROW('Drag the lifts left','started lifts stay put')}<div data-rolist style="position:relative;margin-top:4px;height:${S.lifts.length*rh}px">${rows}</div>`,{bg:C.s2,mt:4,label:true,pb:8,attr:'data-blk="ro" data-tile="ro"'})+
+      `<div style="margin:10px ${m.G+m.P}px 0">${P13('The new order is for today. The routine keeps its own.',C.g2)}</div>`;
+    return UI.SHEET(dv,{id:'lg-reorder',title:'Reorder',body})},
+  mount(el,ctx,a,L){const list=el.querySelector('[data-rolist]'),rh=56;if(!list)return;
+    list.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-grip]');if(!g)return;const row=g.closest('[data-rorow]');if(row.dataset.locked)return;e.preventDefault();e.stopPropagation();
+      const S=LG.S,rowsEl=[...list.querySelectorAll('[data-rorow]')],from=+row.dataset.rorow,y0=e.clientY,minI=S.lifts.findIndex(x=>!(LG.isDone(x)||LG.doneCount(x)>0));let to=from;
+      row.style.zIndex=2;row.style.boxShadow='0 12px 24px rgba(0,0,0,.45)';MO.anim(row,[{scale:1},{scale:1.03}],'press',{fill:'forwards'});MO.haptic('impact.light','lift');
+      const place=()=>{rowsEl.forEach(r=>{const i=+r.dataset.rorow;if(r===row)return;let p=i;if(from<to&&i>from&&i<=to)p=i-1;if(from>to&&i<from&&i>=to)p=i+1;const ty=(p-i)*rh;if(r._ty!==ty){r._ty=ty;r.getAnimations().forEach(x=>x.cancel());const cur=r.style.transform;r.style.transform=`translateY(${ty}px)`;MO.anim(r,[{transform:cur||'none'},{transform:`translateY(${ty}px)`}],'settle',{fill:'none'})}})};
+      const mv=ev=>{const dy=ev.clientY-y0;row.style.transform=`translateY(${dy}px)`;const nt=Math.max(minI<0?0:minI,Math.min(S.lifts.length-1,Math.round(from+dy/rh)));if(nt!==to){to=nt;MO.haptic('selection','reorder');place()}};
+      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+        const fy=(to-from)*rh;row.getAnimations().forEach(x=>x.cancel());const cur=row.style.transform;row.style.transform=`translateY(${fy}px)`;MO.anim(row,[{transform:cur},{transform:`translateY(${fy}px)`}],'settle',{fill:'none'});
+        setTimeout(()=>{if(to!==from){const vn=S.lifts[S.view];LG.move(from,to);S.view=S.lifts.indexOf(vn);ctl().paint()}root.BRUUT.replace('lg-reorder',{},L)},MO.still()?0:260)};
+      addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)})},
+  on:{}});
+
+/* ======================= note ======================= */
+UI.route('lg-note',{kind:'sheet',
+  render(ctx,{k=0,i=null}={}){const dv=ctx.dv,m=UI.M(dv),S=LG.S,L=k>=0?S.lifts[k]:null,s=L&&i!=null?ctl().setOf(L,i):null,cur=s?s.note:L?L.note:(S.wnote||'');
+    const title=s?`Note · ${L.n}, ${s.warm?'warm-up':'set '+(L.sets.indexOf(s)+1)}`:L?`Note · ${L.n}`:'Workout note';
+    const chips=(s?['Felt easy','Last rep slow','Paused','Belt on','Grip slipped']:L?['Grip felt better','Shoulder fine','Slow on the way down','Seat at 4','Use the 2.5s next time']:['Felt strong','Short on sleep','Busy gym','Great pump']);
+    const body=`<div data-blk="ta" style="margin:0 ${m.G}px;border-radius:20px;background:${C.s2};box-shadow:inset 0 0 0 1px ${C.rim2};padding:12px ${m.P}px"><textarea data-notefield rows="3" placeholder="${s?'How did this set go?':'Anything to remember next time?'}" style="width:100%;box-sizing:border-box;resize:none;border:0;outline:0;background:transparent;color:${C.t};font:500 17px/22px ${F};caret-color:${C.blue}">${cur}</textarea></div>
+      <div data-blk="chips" style="margin:10px ${m.G}px 0;display:flex;flex-wrap:wrap;gap:8px">${chips.map(c=>`<span data-tap="chip" data-v="${c}" data-hit="44" style="position:relative;height:36px;padding:0 14px;border-radius:18px;background:${C.s2};box-shadow:inset 0 0 0 1px ${C.rim2};display:flex;align-items:center;font:600 13px/1 ${F};color:${C.t}"><span style="position:absolute;inset:-4px 0"></span>${c}</span>`).join('')}</div>
+      <div style="margin:10px ${m.G+m.P}px 0">${P13(s?'Set notes show under the set here and in the workout’s record.':L?'Lift notes come back the next time you do this lift.':'The workout note sits on the Done page and the record.',C.g2)}</div>`;
+    const foot=UI.REDKEY(dv,'SAVE',{tap:'save',attr:'data-btn="save"'});
+    return UI.SHEET(dv,{id:'lg-note',title,right:'Cancel',body,foot})},
+  on:{chip(t,ctx,a,L){const f=L.el.querySelector('[data-notefield]');f.value=(f.value?f.value.replace(/\s*$/,'')+'. ':'')+t.dataset.v;MO.press(t)},
+    save(t,ctx,a,L){const v=L.el.querySelector('[data-notefield]').value.trim(),S=LG.S;if(a.k>=0){const Lf=S.lifts[a.k];if(a.i!=null)ctl().setOf(Lf,a.i).note=v;else Lf.note=v}else S.wnote=v;LG.save();
+      MO.morph(t,{label:'Saved'}).then(()=>{ctx.close();ctl().paint()})}}});
+
+/* ======================= finish ======================= */
+UI.route('lg-finish',{kind:'sheet',
+  render(ctx){const dv=ctx.dv,m=UI.M(dv),S=LG.S,c=LG.counts(),u=un(ctx),K=H.K1M(dv),vol=LG.vol();
+    const openList=[];S.lifts.forEach(L=>{if(L.skipped){openList.push([L,'skipped']);return}const o=L.sets.filter(s=>!s.done).length;if(o)openList.push([L,`${o} set${o>1?'s':''} open`])});
+    const rec=S.lifts.find(L=>L.rec>=0);
+    const st=(l,v,unit)=>`<div style="flex:1"><div style="height:16px;display:flex;align-items:center">${H.EYE(l)}</div><div style="margin-top:4px">${H.NUM(v,dv.se?20:22,unit,{us:13})}</div></div>`;
+    let body=UI.CARD(dv,`<div style="display:flex;gap:12px">${st('Time',Math.max(1,Math.round(LG.elapsed()/60)),'min')}${st('Sets',`${c.done}/${c.tot}`,'')}${st('Volume',((ctx.unit==='kg'?vol*.45359:vol)/1000).toFixed(1)+'k',u)}</div>`,{bg:C.s2,mt:4,label:true,attr:'data-blk="fstats" data-tile="fstats"'});
+    if(rec){const s=rec.sets[rec.rec];body+=`<div data-blk="frec" style="margin:10px ${m.G}px 0;padding:0 ${m.P}px;display:flex;align-items:center;gap:${(K.tx-20).toFixed(2)}px;height:44px;border-radius:22px;background:${C.s2};box-shadow:inset 0 0 0 1px rgba(224,178,90,.26)"><span style="display:flex">${H.MEDAL(18)}</span><span style="font:600 15px/20px ${F};color:${C.gold};${TN}">New best · ${rec.n} ${W(ctx,s.w)} × ${s.r}</span></div>`}
+    if(openList.length)body+=UI.CARD(dv,`${UI.LABELROW('Not logged',`${openList.length} lift${openList.length>1?'s':''}`)}<div style="margin-top:4px">${openList.map(([L,t],j)=>`<div style="position:relative;display:flex;align-items:center;justify-content:space-between;height:36px;font:600 15px/20px ${F};color:${C.t}"><span>${L.n}</span><span style="font:500 13px/18px ${F};color:${C.g2}">${t}</span></div>`).join('')}</div>
+      ${P13('Open sets don’t count. Next time repeats those targets; nothing goes down.',C.g2,'margin-top:6px')}`,{bg:C.s2,mt:10,label:true,attr:'data-blk="fopen" data-tile="fopen"'});
+    else body+=`<div style="margin:12px ${m.G+m.P}px 0">${P13('Every planned set is in. The plan for next time is on the next page, with the reason for each lift.',C.g1)}</div>`;
+    const foot=`<div style="display:flex;flex-direction:column;gap:10px">${UI.KEY(dv,'Keep going',{tap:'close',h:dv.se?44:48,bg:C.s2,attr:'data-btn="keepgoing"'})}${UI.REDKEY(dv,'FINISH',{tap:'fin',attr:'data-btn="finishsave"'})}</div>`;
+    return UI.SHEET(dv,{id:'lg-finish',title:`Finish ${ctx.dayAt(S.day).name}?`,right:'Discard',rightTap:'discard',body,foot})},
+  on:{discard(t,ctx){ctx.open('lg-discard',{},{closeFirst:true})},
+    fin(t,ctx,a,L){if(t.dataset.morphed)return;LG.finish(ctx);MO.morph(t,{label:'DONE'}).then(()=>{ctx.close();ctl().toDone()})}}});
+UI.route('lg-discard',{kind:'sheet',
+  render(ctx){const dv=ctx.dv,m=UI.M(dv),c=LG.counts(),notes=LG.S.lifts.filter(L=>L.note).length;
+    const body=`<div style="margin:0 ${m.G+m.P}px">${P15(`${c.done} logged set${c.done===1?'':'s'}${notes?` and ${notes} note${notes>1?'s':''}`:''} will be deleted. Today goes back to not started, and the plan stays as it is.`,C.t)}</div>`;
+    const foot=`<div style="display:flex;flex-direction:column;gap:10px">${UI.KEY(dv,'Discard workout',{tap:'gone',h:dv.se?44:48,bg:'transparent',c:C.t,attr:'data-btn="discardyes"'})}${UI.KEY(dv,'Keep it',{tap:'close',h:dv.se?48:54,bg:C.s2,attr:'data-btn="keepit"'})}</div>`;
+    return UI.SHEET(dv,{id:'lg-discard',title:'Discard this workout?',right:'',body,foot})},
+  on:{gone(t,ctx){LG.S=null;LG.clear();LG.liveOn=false;ctx.scn.live=false;root.BRUUT.closeAll();if(root.PROTO)root.PROTO.renderAll();ctl().syncMini();ctx.toast('Workout discarded','')}}});
+/* ======================= an interrupted workout ======================= */
+UI.route('lg-resume',{kind:'sheet',
+  render(ctx){const dv=ctx.dv,m=UI.M(dv),S=LG.S,c=LG.counts(),lv=LG.live(ctx);
+    const body=UI.CARD(dv,`${UI.LABELROW(`${ctx.dayAt(S.day).name} · started ${S.started}`,`${c.done} of ${c.tot} sets`)}<div style="margin-top:6px;font:600 17px/22px ${F};color:${C.t}">${lv.lift} · ${lv.setTxt.toLowerCase()}</div>${P13(`BRUUT closed mid-workout. Every set you logged is here, and the clock counted the time away.`,C.g1,'margin-top:4px')}`,{bg:C.s2,mt:4,label:true,attr:'data-blk="rs" data-tile="rs"'});
+    const foot=`<div style="display:flex;gap:10px;margin-bottom:10px">${UI.KEY(dv,'Finish now',{tap:'rfin',h:44,flex:1,bg:C.s2})}${UI.KEY(dv,'Discard',{tap:'rdis',h:44,flex:1,bg:'transparent',c:C.g1})}</div>${UI.REDKEY(dv,'RESUME',{tap:'rres',icon:H.PLAY(14),attr:'data-btn="resume"'})}`;
+    return UI.SHEET(dv,{id:'lg-resume',title:'Pick up where you left off?',right:'',body,foot})},
+  on:{rres(t,ctx){ctx.close();setTimeout(()=>{const k=document.querySelector('.slot:nth-child(2) [data-start]');const L=ctx.open('session',{day:LG.S.day},{from:k});if(L)L.zoomTo=k},MO.still()?0:200)},
+    rfin(t,ctx){ctx.close();const L=ctx.open('session',{day:LG.S.day},{anim:false});setTimeout(()=>ctx.open('lg-finish',{}),60)},rdis(t,ctx){ctx.open('lg-discard',{},{closeFirst:true})}}});
+/* ======================= share ======================= */
+LG.SHARECARD=(ctx,{w=236,mode='record'}={})=>{const R=LG.result,s=w/236,d=ctx.dayAt(LG.lastDay??ctx.TODAY),u=un(ctx),rl=R&&R.rec>=0?R.lifts[R.rec]:null,k=v=>((u==='kg'?v*.45359:v)/1000).toFixed(1)+'k';
+  const z=n=>(n*s).toFixed(1)+'px';
+  return `<div data-sharecard style="position:relative;width:${w}px;height:${(w*16/9).toFixed(0)}px;border-radius:${z(18)};overflow:hidden;background:radial-gradient(120% 70% at 20% 0%,#1B232A 0%,#0A0D10 60%);box-shadow:inset 0 0 0 1px ${C.rim2},0 18px 40px rgba(0,0,0,.5);box-sizing:border-box;padding:${z(18)}">
+    <div style="display:flex;align-items:center;justify-content:space-between">${H.MARK(+(26*s).toFixed(1),+(16*s).toFixed(1),C.red)}<span style="font:600 ${z(9)}/1 ${F};letter-spacing:.08em;text-transform:uppercase;color:${C.g2}">${d.DOW}, ${d.date}</span></div>
+    <div style="margin-top:${z(16)};font:700 ${z(24)}/1 ${U};letter-spacing:-.04em;color:${C.t}">${d.name}</div>
+    <div style="margin-top:${z(4)};font:500 ${z(10)}/1.3 ${F};color:${C.g2}">Workout ${d.num} · Push Pull Legs, week 14</div>
+    ${mode==='record'&&rl?`<div style="margin-top:${z(26)};display:flex;align-items:center;gap:${z(8)}">${H.MEDAL(+(22*s).toFixed(1))}<span style="font:700 ${z(9)}/1 ${F};letter-spacing:.1em;text-transform:uppercase;color:${C.gold}">New best · ${rl.n}</span></div>
+      <div style="margin-top:${z(8)};font:700 ${z(46)}/1 ${U};letter-spacing:-.05em;color:${C.gold};${TN}">${W(ctx,rl.w)}<span style="font-size:${z(22)};letter-spacing:-.02em"> × ${Math.max(...rl.reps)}</span></div>
+      <div style="margin-top:${z(6)};font:500 ${z(10)}/1.3 ${F};color:${C.g1};${TN}">est. max ${W(ctx,187)} → ${W(ctx,LG.E1(rl.w,Math.max(...rl.reps)))} ${u}</div>
+      <div style="margin-top:${z(20)};border-top:1px solid ${C.hair};padding-top:${z(10)}">${R.lifts.map(l=>`<div style="display:flex;justify-content:space-between;font:600 ${z(9.5)}/${z(17)} ${F};color:${l.best?C.gold:C.g1};${TN}"><span>${l.n}</span><span>${W(ctx,l.w)} × ${l.reps.filter(x=>x).join(' ')}</span></div>`).join('')}</div>`
+    :`<div style="margin-top:${z(22)}">${R.lifts.map(l=>`<div style="display:flex;justify-content:space-between;font:600 ${z(11)}/${z(20)} ${F};color:${C.t};${TN}"><span>${l.n}</span><span style="color:${C.g1}">${W(ctx,l.w)} × ${l.reps.filter(x=>x).join(' ')}</span></div>`).join('')}</div>`}
+    <div style="position:absolute;left:${z(18)};right:${z(18)};bottom:${z(18)};display:flex;justify-content:space-between">${[['Time',R.min+' min'],['Sets',R.counts.done],['Volume',k(R.vol)+' '+u]].map(([a,b])=>`<div><div style="font:700 ${z(8)}/1 ${F};letter-spacing:.08em;text-transform:uppercase;color:${C.g2}">${a}</div><div style="margin-top:${z(4)};font:700 ${z(14)}/1 ${U};letter-spacing:-.03em;color:${C.t};${TN}">${b}</div></div>`).join('')}</div></div>`};
+UI.route('lg-share',{kind:'sheet',
+  render(ctx,{mode=null}={}){const dv=ctx.dv,m=UI.M(dv);mode=mode||(LG.result&&LG.result.rec>=0?'record':'workout');
+    const T=[['Stories','<rect x="3" y="3" width="14" height="14" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/>'],['Messages','<path d="M10 3.5c4 0 7 2.6 7 5.8s-3 5.8-7 5.8c-.9 0-1.7-.1-2.5-.4L4 16l.9-3C3.7 12 3 10.7 3 9.3 3 6.1 6 3.5 10 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'],['Save image','<path d="M10 3v9M6.5 8.5L10 12l3.5-3.5M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'],['Copy','<rect x="6.5" y="6.5" width="9" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 13V5.5A2 2 0 0 1 6.5 3.5H12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],['More','<circle cx="5" cy="10" r="1.6" fill="currentColor"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/><circle cx="15" cy="10" r="1.6" fill="currentColor"/>']];
+    const body=`<div style="margin:0 ${m.G}px">${UI.SEG([['record','The record'],['workout','The workout']],mode,{tap:'smode'})}</div>
+      <div data-blk="card" style="margin:14px auto 0;width:${dv.se?200:236}px">${LG.SHARECARD(ctx,{w:dv.se?200:236,mode})}</div>
+      <div data-blk="targets" style="margin:16px ${m.G}px 0;display:flex;justify-content:space-between">${T.map(([l,p])=>`<div data-tap="target" data-l="${l}" style="width:60px;display:flex;flex-direction:column;align-items:center;gap:6px"><span data-key="share" style="width:52px;height:52px;border-radius:26px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2};display:grid;place-items:center;color:${C.t}"><svg width="20" height="20" viewBox="0 0 20 20">${p}</svg></span><span style="font:500 11px/14px ${F};color:${C.g1};white-space:nowrap">${l}</span></div>`).join('')}</div>`;
+    return UI.SHEET(dv,{id:'lg-share',title:'Share',body})},
+  on:{smode(t,ctx,a,L){a.mode=t.dataset.segK;root.BRUUT.replace('lg-share',a,L)},target(t,ctx){ctx.toast(`${t.dataset.l} · the image is a 1080 × 1920 card`,'')}}});
+})(typeof window!=='undefined'?window:globalThis);
+
+/* ---- src/lg-stills.js ---- */
+/* BRUUT logger-v1 · stills for the boards: the Lock Screen Live Activity and the Dynamic Island, in each phase the app's
+   WorkoutActivity has (ready · resting · rest over · record · all sets in), drawn from the running session. ?lg=live&stage=la|di
+   These are pictures of system surfaces (ActivityKit draws them on the phone); the layout and content are the proposal. */
+(function(root){
+const H=root.HOME,UI=root.UI,WK=root.WK,LG=root.LG,C=H.C,F=H.F,U=H.U,TN=H.TN;
+const ring=(s,frac,{c=C.t,track='rgba(255,255,255,.16)',w=4,inner=''}={})=>`<span style="position:relative;width:${s}px;height:${s}px;flex:none;display:grid;place-items:center"><svg width="${s}" height="${s}" viewBox="0 0 40 40" style="position:absolute;inset:0;transform:rotate(-90deg)"><circle cx="20" cy="20" r="${20-w/2-1}" fill="none" stroke="${track}" stroke-width="${w}"/><circle cx="20" cy="20" r="${20-w/2-1}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:${(1-frac).toFixed(3)}"/></svg>${inner}</span>`;
+const pill=(t,{red=false,h=44,flex=1}={})=>`<span style="flex:${flex};height:${h}px;border-radius:${h/2}px;display:flex;align-items:center;justify-content:center;gap:8px;${red?`background:${C.red};color:${C.ink};font:800 15px/1 ${F};letter-spacing:.1em`:`background:rgba(255,255,255,.14);color:${C.t};font:600 15px/1 ${F}`}">${t}</span>`;
+/* phase: ready | rest | over | record | allin */
+function LA(ctx,phase,{w=370}={}){const lv=LG.live(ctx)||{lift:'Bench Press',setTxt:'Set 2 of 3',load:'165 × 5',el:'23:41'};const un=WK.u(ctx);
+  const restTxt=phase==='rest'?'1:12':phase==='over'?'+0:08':'';
+  const right0=phase==='allin'?`<span style="display:flex;align-items:center">${H.DISC(40)}</span>`:phase==='rest'?ring(58,.6,{inner:`<span style="text-align:center"><span style="display:block;font:700 15px/1 ${U};color:${C.t};${TN}">${restTxt}</span><span style="display:block;margin-top:2px;font:700 8px/1 ${F};letter-spacing:.1em;color:${C.g1}">REST</span></span>`})
+    :phase==='over'?ring(58,1,{c:C.green,inner:`<span style="text-align:center"><span style="display:block;font:700 13px/1 ${U};color:${C.green};${TN}">${restTxt}</span><span style="display:block;margin-top:2px;font:700 8px/1 ${F};letter-spacing:.1em;color:${C.green}">GO</span></span>`})
+    :ring(58,0,{inner:`<span style="font:700 8px/1 ${F};letter-spacing:.1em;color:${C.g1}">READY</span>`});
+  const right=phase==='record'?ring(58,.98,{inner:`<span style="text-align:center"><span style="display:block;font:700 15px/1 ${U};color:${C.t};${TN}">2:58</span><span style="display:block;margin-top:2px;font:700 8px/1 ${F};letter-spacing:.1em;color:${C.g1}">REST</span></span>`}):right0;
+  const head=phase==='allin'?`<span style="display:block;font:700 11px/14px ${F};letter-spacing:.08em;color:${C.green}">ALL 18 SETS IN</span><span style="display:block;margin-top:4px;font:700 22px/1.1 ${U};letter-spacing:-.03em;color:${C.t}">Finish when ready</span>`
+    :`<span style="display:block;font:700 11px/14px ${F};letter-spacing:.08em;color:${C.g1}">${lv.lift.toUpperCase()} · ${lv.setTxt.toUpperCase()}</span><span style="display:block;margin-top:4px;font:700 26px/1.1 ${U};letter-spacing:-.03em;color:${C.t};${TN}">${phase==='record'?`165<span style="font:600 14px/1 ${F};color:${C.g1}"> ${un}</span> × 5`:`165<span style="font:600 14px/1 ${F};color:${C.g1}"> ${un}</span> × 5`}</span>`;
+  const rec=phase==='record'?`<div style="margin-top:10px;display:flex;align-items:center;gap:8px;font:600 13px/18px ${F};color:${C.gold};${TN}">${H.MEDAL(14)}New best · 165 × 5 · est. max 187 → 193</div>`:'';
+  const keys=phase==='allin'?`${pill('Keep going')}${pill('FINISH',{red:true})}`:`${pill(`${H.CHECK(15,C.ink,2.6)}LOG SET ${phase==='record'?3:2}`,{red:true})}`;
+  return `<div data-la="${phase}" style="width:${w}px;border-radius:24px;background:rgba(18,23,28,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.35);padding:14px 16px 14px;box-sizing:border-box">
+    <div style="display:flex;align-items:center;gap:8px;height:18px">${H.MARK(22,13.4,C.red)}<span style="flex:1;font:600 13px/18px ${F};color:${C.t}">Push Day</span><span style="font:600 13px/18px ${F};color:${C.g1};${TN}">${phase==='allin'?'57:48':'23:41'}</span></div>
+    <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><span style="flex:1;min-width:0">${head}</span>${right}</div>${rec}
+    <div style="margin-top:12px;display:flex;gap:8px">${keys}</div></div>`}
+function LOCK(ctx,phase){const dv=ctx.dv,W=dv.W,Hh=dv.H;
+  return `<div style="position:absolute;inset:0;z-index:100;background:radial-gradient(120% 80% at 30% 10%,#2A3440 0%,#12171C 55%,#07090B 100%);overflow:hidden">
+    <div style="position:absolute;left:0;right:0;top:${dv.se?28:70}px;text-align:center;font:600 19px/24px ${F};color:rgba(242,245,247,.86)">Thursday, December 10</div>
+    <div style="position:absolute;left:0;right:0;top:${dv.se?48:94}px;text-align:center;font:700 ${dv.se?76:92}px/1 ${F};letter-spacing:-.02em;color:rgba(242,245,247,.92);${TN}">7:14</div>
+    <div style="position:absolute;left:${(W-Math.min(370,W-32))/2}px;bottom:${dv.se?96:150}px">${LA(ctx,phase,{w:Math.min(370,W-32)})}</div>
+    ${[0,1].map(i=>`<div style="position:absolute;${i?'right':'left'}:${dv.se?40:46}px;bottom:${dv.se?28:52}px;width:50px;height:50px;border-radius:25px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)"></div>`).join('')}</div>`}
+/* the Dynamic Island: compact (leading · trailing), minimal, expanded */
+function DI(ctx){const pillW=126,h=37;
+  const compact=(lead,trail,lab)=>`<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div style="width:250px;height:${h}px;border-radius:${h/2}px;background:#000;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 14px;box-sizing:border-box;box-shadow:0 0 0 1px rgba(255,255,255,.06)">${lead}<span style="width:${pillW}px"></span>${trail}</div><span style="font:500 13px/18px ${F};color:${C.g2}">${lab}</span></div>`;
+  const B=H.MARK(20,12.2,C.red);
+  const c1=compact(B,`<span style="display:flex;align-items:center;gap:6px">${ring(20,.6,{w:5})}<span style="font:700 15px/1 ${U};color:${C.t};${TN}">1:12</span></span>`,'Compact · resting: the mark, the rest left');
+  const c2=compact(B,`<span style="font:700 15px/1 ${U};color:${C.t};${TN}">165×5</span>`,'Compact · ready: the set to do');
+  const c3=compact(B,`<span style="display:flex;align-items:center;gap:6px">${H.MEDAL(14)}<span style="font:700 15px/1 ${U};color:${C.gold};${TN}">165×5</span></span>`,'Compact · a new best, for one rest');
+  const mini=`<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div style="display:flex;gap:8px;align-items:center"><div style="width:126px;height:${h}px;border-radius:${h/2}px;background:#000"></div><div style="width:${h}px;height:${h}px;border-radius:50%;background:#000;display:grid;place-items:center">${ring(26,.6,{w:5})}</div></div><span style="font:500 13px/18px ${F};color:${C.g2}">Minimal · with another activity: the rest ring</span></div>`;
+  const exp=`<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div style="width:370px;border-radius:44px;background:#000;padding:16px 20px 18px;box-sizing:border-box">
+      <div style="display:flex;align-items:center;justify-content:space-between"><span style="display:flex;align-items:center;gap:8px">${B}<span style="font:600 13px/18px ${F};color:${C.t}">Push Day · 23:41</span></span><span style="font:600 13px/18px ${F};color:${C.g1};${TN}">set 2 of 3</span></div>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:12px"><span style="flex:1"><span style="display:block;font:700 11px/14px ${F};letter-spacing:.08em;color:${C.g1}">BENCH PRESS</span><span style="display:block;margin-top:3px;font:700 26px/1.1 ${U};letter-spacing:-.03em;color:${C.t};${TN}">165<span style="font:600 14px/1 ${F};color:${C.g1}"> lb</span> × 5</span></span>${ring(54,.6,{inner:`<span style="font:700 14px/1 ${U};color:${C.t};${TN}">1:12</span>`})}</div>
+      <div style="margin-top:12px;display:flex;gap:8px">${pill('−15',{flex:'none',h:40}).replace('flex:none','width:64px;flex:none')}${pill('+15',{h:40}).replace('flex:1','width:64px;flex:none')}${pill(`${H.CHECK(14,C.ink,2.6)}LOG SET 2`,{red:true,h:40})}</div></div><span style="font:500 13px/18px ${F};color:${C.g2}">Expanded (long-press): adjust the rest, or log the set without opening the app</span></div>`;
+  return `<div style="position:absolute;inset:0;z-index:100;background:#0A0D10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px">${c1}${c2}${c3}${mini}${exp}</div>`}
+LG.STILLS={LA,LOCK,DI};
 })(typeof window!=='undefined'?window:globalThis);
 
 /* ---- src/b-data.js ---- */
@@ -2724,7 +3561,7 @@ H.setOpt({wr:q.get('wr')||'A',chip:q.get('chip')||'inline',card:+(q.get('card')?
   bw:q.get('bw')||'A',k1title:q.get('k1title')||'edge',chipdy:q.get('chipdy')!=null?+q.get('chipdy'):null,chipby:q.get('chipby')!=null?+q.get('chipby'):null,coachTxt:q.get('coachtxt')});
 if(q.get('lifts'))BD.setLifts(+q.get('lifts'));
 const N7=H.OPT.n7;
-const scn=BD.SCN[q.get('scn')||'coach'],still=q.get('still')==='1';
+const scn=BD.SCN[q.get('scn')||'coach'],still=q.get('still')==='1';if(q.get('time'))scn.time=q.get('time');
 if(q.get('coachtxt')){const p0=scn.patch;scn.patch=d=>{d=p0?p0(d)||d:d;if(d.i===scn.today)d.coach=q.get('coachtxt');return d}}
 /* on a real phone (prototype.html opened on the device) the Home takes the real screen: its width, its safe areas, the real status
    bar; on a desktop it sits in a 402 x 874 frame with a drawn status bar */
@@ -2756,7 +3593,10 @@ const dayAt=i=>{if(i<0||i>=N)return null;let d=BD.day(i,scn);
   if(FLOW.logged[i]&&d.st==='missed'){d.st='done';d.min=57;d.reps=d.lifts.map(l=>Array(l.s).fill(l.r));d.sets=d.reps.reduce((a,r)=>a+r.length,0);d.setsDone=d.sets;d.lifts.forEach((l,k)=>{l.reps=d.reps[k];l.best=false});d.late=true;
     d.coach='Logged late, as planned. It counts for the week and the volume.';d.vol=+(BD.volLb(d.lifts)/1000).toFixed(1)}
   /* pages-v3: a workout finished in the session hand-off: today becomes done as planned, its first lift a new record */
-  if(FLOW.finished&&i===FLOW.finished.day&&d.st==='plan'){d.st='done';d.rec=true;d.min=56;d.reps=d.lifts.map(l=>Array(l.s).fill(l.r));d.sets=d.reps.reduce((a,r)=>a+r.length,0);d.setsDone=d.sets;
+  /* logger-v1: what the logger really logged (LG.result), when it ran */
+  const R=window.LG&&window.LG.result;if(FLOW.finished&&i===FLOW.finished.day&&d.st==='plan'&&R){d.st='done';d.min=R.min;d.lifts=R.lifts.map((l,k)=>({...(d.lifts.find(x=>x.n===l.n)||{}),n:l.n,key:l.key,each:l.each,w:l.w,s:l.s,r:l.r,reps:l.reps,best:l.best,up:(d.lifts.find(x=>x.n===l.n)||{up:0}).up}));d.reps=d.lifts.map(l=>l.reps);
+    d.sets=R.counts.done;d.setsDone=R.counts.done;d.rec=R.rec>=0;const bl=R.rec>=0?R.lifts[R.rec]:null;d.bestTxt=bl?`${bl.n} ${bl.w} × ${Math.max(...bl.reps)}`:'';d.coach=window.LG.summaryLine({unit:UNIT},scn.tier==='free')||d.coach;d.vol=+(R.vol/1000).toFixed(1)}
+  else if(FLOW.finished&&i===FLOW.finished.day&&d.st==='plan'){d.st='done';d.rec=true;d.min=56;d.reps=d.lifts.map(l=>Array(l.s).fill(l.r));d.sets=d.reps.reduce((a,r)=>a+r.length,0);d.setsDone=d.sets;
     d.lifts.forEach((l,k)=>{l.reps=d.reps[k];l.best=k===0});d.bestTxt=`${d.lifts[0].n} ${d.lifts[0].w} × ${d.lifts[0].r}`;d.coach=`A record on ${d.lifts[0].n} today. Next push day I add 5 lb.`;d.vol=+(BD.volLb(d.lifts)/1000).toFixed(1)}
   Object.keys(FLOW.swapped).forEach(key=>{const [di,k]=key.split(':').map(Number);if(di===i&&d.lifts[k]){const a=FLOW.swapped[key];Object.assign(d.lifts[k],{n:a.n,key:a.key,w:a.w,up:0,swapped:true})}});
   if(scn.first){const dd=i===0?31:i,mo=i===0?'Aug':'Sep';Object.assign(d,{mo,dd,date:`${mo} ${dd}`,wk:1+Math.floor((i-7)/7)});if(i>7){d.st=d.type==='rest'?'rest':'plan'}}
@@ -3640,6 +4480,64 @@ window.CNAV={top:()=>{const c=topC();return c?{route:c.route,params:c.params,el:
    comparison with the last session of its kind, sets per lift on tap, est. max per set, What it changed, Repeat / note / delete). Today,
    coming and missed days stay on A's workout page (Start, Move to today, Log it now). */
 (function(){const W=window.BRUUT_ROUTES&&window.BRUUT_ROUTES.workout;if(W)W.redirect=(a,ctx)=>{const d=ctx.dayAt(a.day==null?ctx.TODAY:a.day);return d&&d.st==='done'?['record',{i:d.i}]:null}})();
+
+/* ---- src/lg-boot.js ---- */
+/* BRUUT logger-v1 · boot: an interrupted workout comes back (the resume sheet), and ?lg=<state> builds a fixed moment of a workout
+   for the boards (the clock and the rest timer are frozen at the given values, so a still shows the same numbers every time).
+   window.LG_BOOTED turns true once the state is on screen. */
+(function(){
+const LG=window.LG,q=new URLSearchParams(location.search);
+const wait=()=>new Promise(r=>{const t=()=>document.title==='ready'?r():setTimeout(t,40);t()});
+const P={};const WK0=(ctx,w)=>window.WK.w(ctx,w);
+function base(ctx,{el=0,time=null,view=0}={}){const S=LG.start(ctx,10);S.frozen={el,rest:null};S.view=view;if(time)ctx.scn.time=time;return S}
+const done=(L,n,{warm=true,reps=null}={})=>{const S=LG.S,k=S.lifts.indexOf(L),lg=s=>S.log.push({k,i:LG.all(L).indexOf(s),rec:false});if(warm)L.warm.forEach(s=>{s.done=true;lg(s)});L.sets.slice(0,n).forEach((s,i)=>{s.done=true;if(reps&&reps[i]!=null)s.r=reps[i];lg(s)})};
+const rest=(S,left,total,k)=>{S.rest={end:Date.now()+left*1000,total,lift:k,over:left<=0};S.frozen.rest=left};
+const benchRec=S=>{S.lifts[0].rec=0};
+P.start=ctx=>{base(ctx,{el:14,time:'6:51'})};
+P.mid=ctx=>{const S=base(ctx,{el:14*60+5,time:'7:05'});done(S.lifts[0],1);benchRec(S)};
+P.record=ctx=>{const S=base(ctx,{el:15*60+2,time:'7:06'});done(S.lifts[0],1);benchRec(S);rest(S,178,180,0);S.frozen.toast=`<span style="color:#E0B25A">New best</span> · est. max 187 → 193`;S.frozen.recAnim=1};
+P.rest=ctx=>{const S=base(ctx,{el:19*60+40,time:'7:11'});done(S.lifts[0],2);benchRec(S);rest(S,132,180,0);S.frozen.toast=`Set 2 · ${WK0(ctx,165)} × 5`};
+P.restover=ctx=>{const S=base(ctx,{el:22*60+51,time:'7:14'});done(S.lifts[0],2);benchRec(S);rest(S,-11,180,0)};
+P.handoff1=ctx=>{const S=base(ctx,{el:23*60+50,time:'7:14'});done(S.lifts[0],3);benchRec(S);rest(S,179,180,0);S.frozen.toast='Set 3 · 165 × 5'};
+P.handoff2=ctx=>{P.handoff1(ctx);const S=LG.S;S.view=1;S.frozen.rest=176;S.frozen.toast=''};
+P.missed=ctx=>{const S=base(ctx,{el:34*60+10,time:'7:25',view:2});done(S.lifts[0],3);benchRec(S);done(S.lifts[1],3);done(S.lifts[2],2);rest(S,-4,90,2)};
+P.missedafter=ctx=>{P.missed(ctx);const S=LG.S;S.lifts[2].sets[2].done=true;S.lifts[2].sets[2].r=11;S.log.push({k:2,i:2});rest(S,88,90,2);S.frozen.toast=`Set 3 · 45 × 11 <span style="color:#8E9AA6">(12 planned)</span>`};
+P.skip=ctx=>{const S=base(ctx,{el:41*60+3,time:'7:32',view:4});done(S.lifts[0],3);benchRec(S);done(S.lifts[1],3);done(S.lifts[2],3,{reps:[12,12,11]});S.lifts[3].skipped=true;S.frozen.toast='Overhead Press skipped'};
+P.superset=ctx=>{const S=base(ctx,{el:47*60+20,time:'7:38',view:4});done(S.lifts[0],3);benchRec(S);done(S.lifts[1],3);done(S.lifts[2],3,{reps:[12,12,11]});done(S.lifts[3],3);S.pair=[4,5];done(S.lifts[4],1);done(S.lifts[5],1);rest(S,48,90,5)};
+P.alldone=ctx=>{const S=base(ctx,{el:57*60+48,time:'7:48',view:5});[0,1,2,3,4,5].forEach(k=>done(S.lifts[k],3,{reps:k===2?[12,12,11]:null}));benchRec(S);S.frozen.toast='Every set is in · 18 sets'};
+P.finishopen=ctx=>{const S=base(ctx,{el:55*60+12,time:'7:46',view:5});[0,1,2,3].forEach(k=>done(S.lifts[k],3,{reps:k===2?[12,12,11]:null}));done(S.lifts[4],2);done(S.lifts[5],3);benchRec(S)};
+P.live=ctx=>{const S=base(ctx,{el:23*60+41,time:'7:14'});done(S.lifts[0],1);benchRec(S);rest(S,72,180,0)};
+P.done=ctx=>P.alldone(ctx);
+P.pad=ctx=>{P.start(ctx);LG.ctl.edit={k:0,i:'0',f:'w',typed:null}};
+P.padreps=ctx=>{P.missed(ctx);LG.ctl.edit={k:2,i:'2',f:'r',typed:'11'}};
+P.warm=ctx=>{const S=base(ctx,{el:3*60+20,time:'6:54'});const L=S.lifts[0];L.warmOn=true;L.warm=window.WK.warm(ctx,L).map(([w,r])=>({w,r,tw:w,tr:r,done:false,warm:true,note:''}));L.warm[0].done=true;rest(S,38,60,0);S.log.push({k:0,i:0,rec:false})};
+P.makenext=ctx=>{P.mid(ctx);LG.S.lifts[0].active='2'};
+P.added=ctx=>{P.handoff2(ctx);const k=LG.add(LG.ADD[0],ctx);LG.S.lifts[k].prev=null;LG.S.view=k;LG.S.frozen.toast='Dip added'};
+P.kg=ctx=>{P.rest(ctx);LG.S.frozen.toast='Set 2 · 75 × 5'};
+const OPEN={why:['mid',['liftsheet',{day:10,k:0}]],plates:['rest',['lg-plates',{k:0}]],plateskg:['rest',['lg-plates',{k:0,unit:'kg'}]],swap:['start',['lg-swap',{k:0}]],menu:['mid',['lg-menu',{k:0}]],add:['handoff2',['lg-add',{}]],
+  reorder:['handoff2',['lg-reorder',{}]],note:['mid',['lg-note',{k:0}]],
+  finish:['alldone',['lg-finish',{}]],finishopen:['finishopen',['lg-finish',{}]],discard:['finishopen',['lg-discard',{}]],share:['alldone',null]};
+async function run(){await wait();const B=window.BRUUT,ctx=B.ctx,P0=window.PROTO;let name=q.get('lg');
+  if(!name){const S=LG.restore(ctx);if(S){LG.liveOn=true;ctx.scn.live=true;P0.renderAll();setTimeout(()=>B.open('lg-resume',{}),400)}window.LG_BOOTED=true;return}
+  document.title='busy';const o=OPEN[name],pre=o?o[0]:name;
+  if(name==='live'||name==='mini'||name==='resume'||name==='homedone'){P.live(ctx);LG.liveOn=true;ctx.scn.live=true;P0.renderAll();
+    if(name==='mini'){B.open('steps',{},{anim:false})}
+    if(name==='resume'){B.open('lg-resume',{},{anim:false})}
+    if(name==='homedone'){P.alldone(ctx);LG.liveOn=false;ctx.scn.live=false;LG.finish(ctx);ctx.home.finish(10)}
+    if(LG.ctl.syncMini)LG.ctl.syncMini();finish();return}
+  if(!P[pre]){console.error('no lg preset',name);finish();return}
+  P[pre](ctx);if(q.get('view'))LG.S.view=+q.get('view');P0.renderAll();
+  const L=B.open('session',{day:10},{anim:false});
+  if(name==='done'||name==='share'){LG.finish(ctx);LG.ctl.toDone();if(name==='share')B.open('lg-share',{},{anim:false})}
+  else if(o&&o[1])B.open(o[1][0],o[1][1],{anim:false});
+  if(q.get('lgc'))B.open('lgc',{c:q.get('lgc')},{anim:false});
+  if(q.get('pscroll')){const sc=B.top.el.querySelector('[data-pgscroll],[data-shscroll]');if(sc){sc.scrollTop=+q.get('pscroll');B.top.el.classList.add('scrolled');const bd=B.top.el.querySelector('.pgband');if(bd){bd.style.transition='none';bd.style.opacity=1}}}
+  if(q.get('lscroll')){const sc=L.el.querySelector('[data-pgscroll]');sc.scrollTop=+q.get('lscroll');L.el.classList.add('scrolled')}
+  finish()}
+function sbTime(){const t=window.BRUUT.ctx.scn.time;const e=[...window.PROTO.scr.querySelectorAll('div,span')].find(x=>!x.children.length&&/^\d{1,2}:\d\d$/.test(x.textContent.trim())&&x.getBoundingClientRect().top-window.PROTO.scr.getBoundingClientRect().top<40);if(e&&t)e.textContent=t}
+function finish(){sbTime();const stg=q.get('stage');if(stg){const ctx=window.BRUUT.ctx;window.PROTO.scr.insertAdjacentHTML('beforeend',stg==='di'?LG.STILLS.DI(ctx):LG.STILLS.LOCK(ctx,stg.replace(/^la-/,'')))}setTimeout(()=>{document.title='ready';window.LG_BOOTED=true},120)}
+run();
+})();
 
 </script>
 </body></html>

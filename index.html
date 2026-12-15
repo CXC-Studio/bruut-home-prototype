@@ -4,8 +4,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0A0D10">
 <meta name="robots" content="noindex,nofollow">
-<title>BRUUT · Home and every page behind it (pages-v2)</title>
-<!-- BRUUT pages-v2: pages-v1 merged + D2 (every key is its own inset object; the record is a line in the list) + the motion vocabulary
+<title>BRUUT · Home and every page behind it (pages-v3)</title>
+<!-- BRUUT pages-v3: one motion vocabulary (press · settle · page · sheet · roll · fill · confirm; motion.md), interruptible pages and sheets, Start → workout → Finish, charts drawing in, range morphs, the nav pill. Built on pages-v2: pages-v1 merged + D2 (every key is its own inset object; the record is a line in the list) + the motion vocabulary
      (rolling numbers, the weigh-in ruler, Save → ✓ Saved, the rise; ?rm=1 = Reduce Motion). pages-v1, merged (agents A, B and C). Agent A's Home and router; every tile, row and key opens its page or sheet through BRUUT.open(route, args).
      Routes: why · workout · liftsheet · log · move · swap · edithome · tilemenu (A); steps · water · bodyweight · weighins · b-sheet (B);
      volume · week · lift · history · record · c-sheet (C). Back: the chevron, a swipe from the left edge, or the Home tab. ?scn=free|done|rest|first|live, ?unit=kg.
@@ -26,9 +26,9 @@ body{--tf:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto
 .below{position:relative;will-change:transform}
 .band{position:absolute;left:0;right:0;top:0;z-index:29;pointer-events:none;transition:opacity .2s}
 .scrolled .band{padding-bottom:26px;background:linear-gradient(#0A0D10 0%,#0A0D10 62%,rgba(10,13,16,0) 100%)}
-.todaypill{opacity:0;transform:scale(.86);pointer-events:none;transition:opacity .18s ease,transform .26s cubic-bezier(.2,.9,.3,1.2)}
+.todaypill{opacity:0;transform:scale(.86);pointer-events:none;transition:opacity .18s ease,transform var(--d-settle,.36s) var(--e-settle,ease-out)}
 .todaypill.on{opacity:1;transform:none;pointer-events:auto}
-.toast{position:absolute;left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;z-index:25;height:40px;padding:0 16px 0 18px;border-radius:20px;background:rgba(31,39,46,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px rgba(196,220,244,.16),0 8px 24px rgba(0,0,0,.45);display:flex;gap:16px;align-items:center;font:600 13px/1 var(--tf);color:#F2F5F7;white-space:nowrap;transition:opacity .2s,transform .3s cubic-bezier(.2,.9,.3,1.1);font-variant-numeric:tabular-nums}
+.toast{position:absolute;left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;z-index:25;height:40px;padding:0 16px 0 18px;border-radius:20px;background:rgba(31,39,46,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px rgba(196,220,244,.16),0 8px 24px rgba(0,0,0,.45);display:flex;gap:16px;align-items:center;font:600 13px/1 var(--tf);color:#F2F5F7;white-space:nowrap;transition:opacity .18s ease-out,transform var(--d-settle,.36s) var(--e-settle,ease-out);font-variant-numeric:tabular-nums}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast [data-undo]{padding:12px 0 12px 8px;margin:-12px 0}
 [data-tap]{cursor:pointer}
@@ -78,9 +78,12 @@ body{--tf:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto
 
 /* pages-v2 · motion (src/motion.js, motion.md). A rolling digit: the real digit stays (transparent) for width and text; its strip of
    0–9 (five times) slides behind a clip. --p = the strip line shown; 20 + digit at rest. Line height is 1em so a strip line is 1em. */
-.rd{position:relative;display:inline-block;color:transparent!important;line-height:1em;clip-path:inset(-.08em -.16em)}
-.rd::after{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";position:absolute;left:-.2em;right:-.2em;top:0;white-space:pre;text-align:center;line-height:1em;color:var(--rc,#F2F5F7);
-  transform:translate3d(0,calc(var(--p) * -1em),0);transition:transform var(--rdur,420ms) cubic-bezier(.2,.9,.25,1);will-change:transform}
+/* pages-v3: the strip fades out at the slot's top and bottom (a soft mask over the glyph's own height plus .14 em) instead of a hard
+   clip, so a passing digit never shows as a sliced fragment; the slot's padding gives the mask that room without moving the figure */
+.rd{position:relative;display:inline-block;color:transparent!important;line-height:1em;padding:.14em 0;margin:-.14em 0;
+  -webkit-mask:linear-gradient(transparent 0,#000 .2em,#000 1.08em,transparent 1.28em) 0 0/100% 100% no-repeat;mask:linear-gradient(transparent 0,#000 .2em,#000 1.08em,transparent 1.28em) 0 0/100% 100% no-repeat}
+.rd::after{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";position:absolute;left:-.2em;right:-.2em;top:.14em;white-space:pre;text-align:center;line-height:1em;color:var(--rc,#F2F5F7);
+  transform:translate3d(0,calc(var(--p) * -1em),0);transition:transform var(--rdur,var(--d-roll,380ms)) var(--rease,var(--e-roll,ease-out)) var(--rdel,0ms);will-change:transform}
 .rs{display:inline-block}
 /* the weigh-in ruler and number */
 [data-dial]{touch-action:none;outline:none}
@@ -88,6 +91,12 @@ body{--tf:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto
 [data-caret]{display:inline-block;width:2.5px;height:.8em;margin-left:4px;border-radius:2px;background:#4AA3FF;align-self:center;animation:bcaret 1.05s steps(1) infinite}
 @keyframes bcaret{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.rd::after{transition:none}[data-caret]{animation:none}}
+
+/* pages-v3 · motion. A toast rises 8 pt on the settle spring (no overshoot); it leaves by fading only. */
+.toast{transform:translate(-50%,8px)}
+.toast:not(.on){transition:opacity .16s ease-in,transform 0s .16s}
+@media (prefers-reduced-motion:reduce){.toast,.todaypill{transition:opacity .2s ease-out!important;transform:translate(-50%,0)}.todaypill{transform:none}}
+.rmotion .toast{transition:opacity .2s ease-out!important;transform:translate(-50%,0)}.rmotion .todaypill{transition:opacity .2s ease-out!important;transform:none}
 
 html,body{background:#0A0D10;height:100%;overflow:hidden}
 html:not(.real) body{background:#050607;display:flex;align-items:center;justify-content:center;min-height:100vh}
@@ -486,7 +495,7 @@ function T_WEEK(dv,{done=3,of=6,min=4,streak=14,state='partial'}={}){const m=MX(
   const need=Math.max(0,min-done);
   const cap=state==='first'?'Week 1 of your streak':state==='broken'?`${need} more starts a new one`:need>0?`${need} more keeps the streak`:done>=of?`<span style="color:${C.green}">Every session done</span>`:`<span style="color:${C.green}">Streak kept</span> · ${of-done} to go`;
   const streakTxt=state==='first'?'Streak starts':state==='broken'?'Streak ended':`${streak}-week streak`;
-  return TILE(dv,{key:'week',label:'This week',h:m.Mh,axis:true,num:NUM(`${done}<span style="color:${C.g2}"> of ${of}</span>`,m.tileN),cap,
+  return TILE(dv,{key:'week',label:'This week',h:m.Mh,axis:true,num:NUM(`<span data-hnv>${done}</span><span style="color:${C.g2}"> of ${of}</span>`,m.tileN),cap,
     viz:`<div style="display:flex;gap:${gap}px;align-items:flex-end">${pips}</div>${AXIS(streakTxt,'This wk')}`})}
 /* pages-v1: the trend chart, redrawn (Bench est. max and Body weight share it).
    - the line is a monotone cubic through the points: smooth, and it never overshoots a value
@@ -574,7 +583,8 @@ function LAST5(dv,scn,weeks){const m=MX(dv),P=m.pad,w=dv.W-2*m.G,iw=w-2*P,lw=dv.
 /* the weekly band: stays put while the day changes */
 function WEEKLY(dv,scn,lastWeeks){const m=MX(dv),G=m.G;
   if(scn.first)return '';
-  const st=scn.key;const wk={coach:{done:3},free:{done:3},live:{done:3},done:{done:4},rest:{done:5}}[st]||{done:3};
+  /* pages-v3: a workout finished in the prototype counts like the done scenario's (4 of 6, 58.4k) */
+  const st=OPT.finished&&['coach','free','live'].includes(scn.key)?'done':scn.key;const wk={coach:{done:3},free:{done:3},live:{done:3},done:{done:4},rest:{done:5}}[st]||{done:3};
   const vol={coach:{so:44.2},free:{so:44.2},live:{so:44.2},done:{so:58.4},rest:{so:74.6,state:'partial'}}[st]||{};
   const hid=OPT.hidden||[],T={volume:()=>T_VOLUME(dv,vol),week:()=>T_WEEK(dv,{done:wk.done,state:wk.done>=4?'kept':'partial'}),bench:()=>T_BENCH(dv),bodyweight:()=>T_BW(dv)};
   let ROWS='',half=[],nrow=0;const flush=()=>{if(!half.length)return;ROWS+=`<div data-call="${['vw','tr','r3'][nrow]||'r'+nrow}" style="margin:${nrow||ROWS?m.gap:12}px ${G}px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:${m.gap}px">${half.map(k=>T[k]()).join('')}</div>`;nrow++;half=[]};
@@ -736,100 +746,264 @@ root.HOME.setMark(MARK_URL);
 })(typeof window!=='undefined'?window:globalThis);
 
 /* ---- src/motion.js ---- */
-/* BRUUT pages-v2 · the motion vocabulary (see motion.md). One small set of moves, used the same way everywhere:
-     roll    a number that changes rolls digit by digit (each digit slides to its next value, in the direction of the change)
-     fill    a meter segment or a glass fills from its start edge
-     morph   a key that saves presses in, then turns into its confirmation ("✓ Saved") before its sheet closes
-     rise    a page's or sheet's first blocks rise 10 pt and fade in, 30 ms apart
-     decay   a flicked ruler coasts and stops exactly on a tick (no overshoot), and is caught by the next touch
-   Under Reduce Motion every move is a cross-fade (no travel, no scale). ?rm=1 forces it in the prototype. */
+/* BRUUT pages-v3 · the motion vocabulary (motion.md has the table and the SwiftUI equivalents). One small set of springs, each
+   used for the same kind of motion everywhere. Every spring is critically damped (no overshoot) unless a finger threw it:
+     press    a key, tile or pad key follows the finger down (scale .97) and back up              response .20
+     settle   a small thing moves into place: ring, pill, chip width, list rows, a toast, the ruler's snap   .30
+     page     a page pushes or pops; a back swipe hands its speed to it                            .32
+     sheet    a sheet rises, is pulled, and goes; a flick hands its speed to it                     .35
+     roll     a number changes digit by digit (.14 while the value is being scrubbed)                .32
+     fill     a quantity grows into place: a meter, a segment, a glass, a bar, a chart line         .40
+     confirm  a key turns into its confirmation (✓ Saved), a set or a day turns done               .30, then a 0.45 s hold
+   Plus two that are not springs: decay (a flicked ruler coasts, UIScrollView's .995/ms, then a settle spring lands it on a tick)
+   and fade (Reduce Motion: every move becomes a 0.2 s cross-fade; nothing travels or scales). ?rm=1 forces Reduce Motion.
+   Web: the springs are sampled into CSS linear() easings (exactly the spring's curve, ending when it is within 0.1 % of rest), and
+   gesture-driven motion runs on one rAF spring integrator (Spring) that starts from the on-screen value and the finger's speed. */
 (function(root){
 const H=root.HOME,C=H.C;const q=new URLSearchParams(location.search);
 const mq=root.matchMedia?root.matchMedia('(prefers-reduced-motion: reduce)'):null;
 const rm=()=>q.get('rm')==='1'||!!(mq&&mq.matches);
 const still=()=>q.get('still')==='1';
-/* the numbers (motion.md has the SwiftUI equivalents) */
-const EASE={settle:'cubic-bezier(.2,.9,.25,1)',out:'cubic-bezier(.25,.8,.3,1)',press:'cubic-bezier(.3,0,.5,1)'};
-const DUR={roll:420,fill:360,rise:260,step:30,riseDelay:40,riseMax:5,press:90,release:220,morph:300,hold:650,fade:180};
-const SPR={snap:{response:.30,damping:1},decay:.995};
+
+/* ---------- the vocabulary ---------- */
+const V={press:{response:.20,damping:1},settle:{response:.30,damping:1},page:{response:.32,damping:1},sheet:{response:.35,damping:1},
+  roll:{response:.32,damping:1},rollFast:{response:.14,damping:1},fill:{response:.40,damping:1},confirm:{response:.30,damping:1},
+  fade:{duration:200},hold:450,decay:.995,stagger:24};
+/* the spring's displacement from rest (start at −1, rest at 0) with initial velocity v0 (in progress units per s) */
+function disp(t,{response:r,damping:z},v0=0){const w=2*Math.PI/r;
+  if(z>=1)return (-1+(v0-w)*t)*Math.exp(-w*t);
+  const wd=w*Math.sqrt(1-z*z);return Math.exp(-z*w*t)*(-Math.cos(wd*t)+((v0-z*w)/wd)*Math.sin(wd*t))}
+/* time until it stays within eps of rest */
+function settleTime(cfg,eps=.001){let last=0;for(let t=0;t<3;t+=.002){if(Math.abs(disp(t,cfg))>eps)last=t}return last+.002}
+const EZ={};
+/* {easing:'linear(…)', duration ms}: the spring's progress curve, 48 samples (plenty for ≤ 0.5 s at 60 fps) */
+function ease(name){if(EZ[name])return EZ[name];const cfg=typeof name==='string'?V[name]:name,T=settleTime(cfg),n=48,pts=[];
+  for(let i=0;i<=n;i++){const p=1+disp(T*i/n,cfg);pts.push(+(i===n?1:p).toFixed(4))}
+  const r={easing:`linear(${pts.join(',')})`,duration:Math.round(T*1000)};if(typeof name==='string')EZ[name]=r;return r}
+/* CSS can use them too (--e-settle / --d-settle …) */
+function cssVars(){const s=document.documentElement.style;for(const k of ['press','settle','page','sheet','roll','rollFast','fill','confirm']){const e=ease(k);s.setProperty('--e-'+k,e.easing);s.setProperty('--d-'+k,e.duration+'ms')}}
+if(typeof document!=='undefined')cssVars();
+/* WAAPI with a vocabulary spring (or a fade under Reduce Motion when rmKeys is given) */
+function anim(el,kf,name,{delay=0,fill='backwards',rmKf=null}={}){if(!el||still())return null;
+  if(rm()){if(!rmKf)return null;return el.animate(rmKf,{duration:V.fade.duration,delay:0,easing:'ease-out',fill})}
+  const e=ease(name);return el.animate(kf,{duration:e.duration,easing:e.easing,delay,fill})}
+/* kept for older callers: the settle curve as an easing, the durations in ms */
+const EASE={get settle(){return ease('settle').easing},get out(){return ease('settle').easing},press:'cubic-bezier(.3,0,.5,1)'};
+const DUR={get roll(){return ease('roll').duration},get fill(){return ease('fill').duration},get press(){return ease('press').duration},hold:V.hold,fade:V.fade.duration};
+const SPR={snap:V.settle,decay:V.decay};
+
+/* ---------- the rAF spring (gesture-driven motion) ----------
+   new Spring(x, apply) · .to(target, name|cfg, {v, onDone}) starts from the current value and velocity (so a grab, a reversal or a
+   new target never jumps) · .stop() freezes it where it is · .set(x) places it. eps = the distance that counts as rest (px). */
+class Spring{constructor(x,apply,{eps=.4}={}){this.x=x;this.v=0;this.target=x;this.apply=apply;this.eps=eps;this.id=0;this.running=false;this.onDone=null}
+  set(x){this.stop();this.x=x;this.v=0;this.target=x;this.apply(x,0)}
+  stop(){if(this.id)cancelAnimationFrame(this.id);this.id=0;this.running=false}
+  to(target,cfg='settle',{v=this.v,onDone=null}={}){const c=typeof cfg==='string'?V[cfg]:cfg;this.stop();this.target=target;this.v=v;this.onDone=onDone;
+    if(still()){this.x=target;this.v=0;this.apply(target,0);onDone&&onDone();return this}
+    const w=2*Math.PI/c.response,k=w*w,d=2*c.damping*w;let last=null;this.running=true;
+    const step=now=>{const dt=last==null?1/60:Math.min(.032,(now-last)/1000);last=now;
+      for(let i=0;i<8;i++){const a=-k*(this.x-this.target)-d*this.v;this.v+=a*dt/8;this.x+=this.v*dt/8}
+      if(Math.abs(this.x-this.target)<this.eps&&Math.abs(this.v)<this.eps*40){this.x=this.target;this.v=0;this.running=false;this.id=0;this.apply(this.x,0);const f=this.onDone;this.onDone=null;f&&f();return}
+      this.apply(this.x,this.v);this.id=requestAnimationFrame(step)};
+    this.id=requestAnimationFrame(step);return this}}
+/* the older call shape (ruler keys, the snap): spring(x,to,v,onStep,onDone,cfg) → stop() */
+function spring(x,to,v,onStep,onDone,cfg=V.settle){const s=new Spring(x,(xx,vv)=>onStep(xx,vv),{eps:.002});s.v=v;s.to(to,cfg,{v,onDone});return ()=>s.stop()}
+/* rubber band past an edge: the further past, the less it follows (Apple's constant .55) */
+const rubber=(over,dim,c=.55)=>over===0?0:Math.sign(over)*(Math.abs(over)*dim*c)/(dim+c*Math.abs(over));
+/* the finger's speed (px/s) over its last 100 ms; a finger that paused has none */
+function velocity(pts,now=performance.now()){const p=pts.filter(x=>now-x[1]<100);if(p.length<2||now-p[p.length-1][1]>60)return 0;const a=p[0],b=p[p.length-1];return b[1]-a[1]<8?0:(b[0]-a[0])/(b[1]-a[1])*1000}
+
+/* ---------- decay: a flick coasts and lands on a tick ----------
+   Exponential decay that ends exactly on `to` (to − x has v's sign, chosen by projecting the flick with the decay rate). When it is
+   within half a tick, a settle spring takes it the rest of the way with the speed it has, so there is no long creep at the end. */
+function coast(x,to,v,onStep,onDone){const D=to-x,kk=v/D;if(!(kk>0)||!isFinite(kk))return spring(x,to,v,onStep,onDone);let t0=null,id=0,dead=false,sub=null;
+  const step=t=>{if(dead)return;if(t0==null)t0=t;const s=(t-t0)/1000,rem=D*Math.exp(-kk*s),xx=to-rem;
+    if(Math.abs(rem)<1.5){sub=spring(xx,to,kk*rem,onStep,onDone);return}onStep(xx,kk*rem);id=requestAnimationFrame(step)};
+  id=requestAnimationFrame(step);return ()=>{dead=true;cancelAnimationFrame(id);if(sub)sub()}}
+
+/* ---------- haptics (the web can't play them; the log is what the app would play, see motion.md) ---------- */
+const HAP=[];function haptic(kind,what=''){HAP.push({kind,what,t:Math.round(performance.now())});if(HAP.length>200)HAP.shift()}
+
+/* ---------- press: the finger's own feedback ----------
+   On touch-down a key (or a tile) scales to .97 (.985) and holds while the finger is down; on lift, or when the finger slides off
+   (10 pt), it springs back from wherever it is. Uses the independent `scale` property, so it never fights a transform. */
+const PRESS_SEL='[data-btn]:not([data-btn=wnum]):not([data-btn=water]),[data-key],[data-start],[data-padkey],[data-seg-k],[data-setcheck],[data-tab-k],[data-btn=water]';
+const TILE_SEL='.slot [data-tile]:not([data-tile=workout]),[data-below] [data-tile]';
+const lastDown={x:0,y:0,t:0};
+function pressTo(el,s){if(!el||still())return;const cur=parseFloat(getComputedStyle(el).scale)||1;if(el._pa){el._pa.cancel();el._pa=null}
+  if(rm()){el.style.opacity=s<1?'.78':'';return}
+  const e=ease('press');el._pa=el.animate([{scale:String(cur)},{scale:String(s)}],{duration:e.duration,easing:e.easing,fill:'forwards'});
+  if(s===1){const a=el._pa;a.finished.then(()=>{if(el._pa===a){a.cancel();el._pa=null}}).catch(()=>{})}}
+function pressIn(el,s=.97){el._pressed=performance.now();pressTo(el,s)}
+function pressOut(el){pressTo(el,1)}
+/* a fire-and-forget press for code paths without a finger (the key that a keyboard or a script pressed) */
+function press(el){if(!el||still())return;if(el._pressed&&performance.now()-el._pressed<500)return;pressIn(el);setTimeout(()=>pressOut(el),ease('press').duration*.6)}
+function installPress(scope){if(scope._press)return;scope._press=1;let cur=null,x0=0,y0=0,tm=null;
+  const up=()=>{clearTimeout(tm);if(cur){pressOut(cur);cur=null}};
+  scope.addEventListener('pointerdown',e=>{lastDown.x=e.clientX;lastDown.y=e.clientY;lastDown.t=performance.now();if(e.button>0)return;up();
+    const k=e.target.closest(PRESS_SEL);if(k&&!k.dataset.morphed&&k.style.opacity!=='.32'){cur=k;x0=e.clientX;y0=e.clientY;pressIn(k);return}
+    /* a tile waits 70 ms, so a scroll that starts on it never presses it (UIScrollView's delaysContentTouches) */
+    const t=e.target.closest(TILE_SEL);if(t){x0=e.clientX;y0=e.clientY;tm=setTimeout(()=>{cur=t;pressIn(t,.985)},70)}},true);
+  scope.addEventListener('pointermove',e=>{if((cur||tm)&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)up()},true);
+  for(const ev of ['pointerup','pointercancel'])scope.addEventListener(ev,up,true);
+  scope.addEventListener('scroll',up,true)}
 
 /* ---------- roll ---------- */
 /* a digit is a slot: the real digit stays in the DOM (transparent, so textContent and width are right) and a strip of 0–9 (five
-   times over, drawn by ::after) slides behind a clip. --p is the strip position (20 + digit at rest). */
+   times over, drawn by ::after) slides behind a soft mask. --p is the strip position (20 + digit at rest). Digits roll in the
+   direction of the change (up when the value grows), the rightmost first, 18 ms apart; a value that changes again within 260 ms
+   (a scrub, a drag) rolls fast (.14) and together, so the figure is always readable. */
 const isD=ch=>ch>='0'&&ch<='9';
 const rollMarkup=t=>[...String(t)].map(ch=>isD(ch)?`<span class="rd" data-p="${20+ +ch}" style="--p:${20+ +ch}">${ch}</span>`:`<span class="rs">${ch}</span>`).join('');
 const shape=t=>[...String(t)].map(ch=>isD(ch)?'9':ch).join('');
 const num=t=>parseFloat(String(t).replace(/[^0-9.\-−]/g,'').replace('−','-'));
 function settleSlot(s){const p=+s.dataset.p;if(p>=10&&p<=39)return;const n=20+((p%10)+10)%10;s.style.setProperty('--rdur','0ms');s.dataset.p=n;s.style.setProperty('--p',n);void s.offsetWidth;s.style.removeProperty('--rdur')}
+function fadeIn(el){if(el&&!still())el.animate([{opacity:.25},{opacity:1}],{duration:V.fade.duration,easing:'ease-out'})}
 function roll(el,next,{dir=null}={}){if(!el)return;if(!el.style.getPropertyValue('--rc'))el.style.setProperty('--rc',getComputedStyle(el).color);next=String(next);const prev=el.textContent;if(prev===next&&el.querySelector('.rd'))return;
   if(!el.querySelector('.rd')||shape(prev)!==shape(next)||still()){/* a new shape (99 → 100, a typed digit): no roll, a short cross-fade */
-    el.innerHTML=rollMarkup(next);if(prev!==next&&!still()&&prev!=='')el.animate([{opacity:.25},{opacity:1}],{duration:DUR.fade,easing:EASE.out});return}
-  const d=dir!=null?dir:Math.sign(num(next)-num(prev))||1,slots=[...el.children];
+    el.innerHTML=rollMarkup(next);if(prev!==next&&!still()&&prev!=='')fadeIn(el);return}
+  const d=dir!=null&&dir!==0?dir:Math.sign(num(next)-num(prev))||1,slots=[...el.children],now=performance.now(),fast=el._rt&&now-el._rt<260;el._rt=now;
   if(rm()){slots.forEach((s,i)=>{const ch=next[i];if(s.classList.contains('rd')){s.style.setProperty('--rdur','0ms');s.dataset.p=20+ +ch;s.style.setProperty('--p',20+ +ch);s.textContent=ch}});
-    el.animate([{opacity:.4},{opacity:1}],{duration:DUR.fade,easing:EASE.out});return}
-  slots.forEach((s,i)=>{const ch=next[i];if(!s.classList.contains('rd')){s.textContent=ch;return}
-    const p=+s.dataset.p,from=((p%10)+10)%10,to=+ch;if(from===to)return;
-    const np=d>0?p+((to-from+10)%10):p-((from-to+10)%10);s.dataset.p=np;s.style.setProperty('--p',np);s.textContent=ch;
+    el.animate([{opacity:.4},{opacity:1}],{duration:V.fade.duration,easing:'ease-out'});return}
+  const e=ease(fast?'rollFast':'roll');let k=0;
+  for(let i=slots.length-1;i>=0;i--){const s=slots[i],ch=next[i];if(!s.classList.contains('rd')){s.textContent=ch;continue}
+    const p=+s.dataset.p,from=((p%10)+10)%10,to=+ch;if(from===to)continue;
+    const np=d>0?p+((to-from+10)%10):p-((from-to+10)%10);s.dataset.p=np;s.style.setProperty('--rdur',e.duration+'ms');s.style.setProperty('--rease',e.easing);s.style.setProperty('--rdel',(fast?0:k*18)+'ms');k++;
+    s.style.setProperty('--p',np);s.textContent=ch;
     if(!s._w){s._w=1;s.addEventListener('transitionend',()=>settleSlot(s))}
-    if(np<2||np>47)settleSlot(s)})}
-/* the element now shows the new text: start it at the old one and roll */
-function rollFrom(el,old){if(!el||old==null)return;const next=el.textContent;if(old===next)return;
+    if(np<2||np>47)settleSlot(s)}}
+/* the element now shows the new text: start it at the old one and roll (delay: start later, e.g. once a sheet is out of the way) */
+function rollFrom(el,old,{delay=0}={}){if(!el||old==null)return;const next=el.textContent;if(old===next)return;
   if(shape(old)!==shape(next)||still()){roll(el,next);return}
-  el.innerHTML=rollMarkup(old);void el.offsetWidth;roll(el,next)}
+  el.innerHTML=rollMarkup(old);void el.offsetWidth;if(delay&&!rm()){setTimeout(()=>roll(el,next),delay)}else roll(el,next)}
 /* a tile or headline that was redrawn: find its number (the deepest single-text span of NUM) */
-function numEl(root){if(!root)return null;let e=root.querySelector('[data-wv],[data-bwv],[data-hnv]')||root.querySelector('[data-numrow] span span');
+function numEl(root){if(!root)return null;let e=root.querySelector('[data-wv],[data-bwv],[data-hnv],[data-hnum]')||root.querySelector('[data-numrow] span span');
   while(e&&e.children.length===1&&!e.querySelector('.rd'))e=e.children[0];return e}
-function rollTile(oldEl,newEl){const a=numEl(oldEl),b=numEl(newEl);if(a&&b)rollFrom(b,a.textContent)}
+/* a redrawn tile: its number rolls and its meter grows from where it was (fill) */
+function rollTile(oldEl,newEl,{delay=0}={}){const a=numEl(oldEl),b=numEl(newEl);if(a&&b)rollFrom(b,a.textContent,{delay});
+  const fa=oldEl&&oldEl.querySelector('[data-fill]'),fb=newEl&&newEl.querySelector('[data-fill]');
+  if(fa&&fb){const wa=parseFloat(fa.style.width),wb=parseFloat(fb.style.width);if(wb>0&&Math.abs(wa-wb)>.2){fb.style.transformOrigin='left center';anim(fb,[{transform:`scaleX(${wa/wb})`},{transform:'none'}],'fill',{delay,rmKf:[{opacity:.4},{opacity:1}]})}}}
 
 /* ---------- fill ---------- */
-function fill(el,{axis='x'}={}){if(!el||still())return;if(rm()){el.animate([{opacity:.3},{opacity:1}],{duration:DUR.fade});return}
+/* a segment, glass or bar grows from its start edge (from: the fraction it had) */
+function fill(el,{axis='x',from=0,delay=0}={}){if(!el||still())return;
   el.style.transformOrigin=axis==='x'?'left center':'center bottom';
-  el.animate([{transform:axis==='x'?'scaleX(0)':'scaleY(0)',opacity:.6},{transform:'none',opacity:1}],{duration:DUR.fill,easing:EASE.settle})}
+  return anim(el,[{transform:axis==='x'?`scaleX(${from})`:`scaleY(${from})`},{transform:'none'}],'fill',{delay,rmKf:[{opacity:.3},{opacity:1}]})}
 
-/* ---------- press and morph ---------- */
-function press(el){if(!el||still()||rm())return;el.animate([{transform:'scale(1)'},{transform:'scale(.97)',offset:.3},{transform:'scale(1)'}],{duration:DUR.press+DUR.release,easing:EASE.out})}
-const TICK=(s,c)=>`<svg width="${s}" height="${s}" viewBox="0 0 14 14" style="display:block;flex:none"><path d="M2.4 7.4l3 3 6.2-6.8" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-/* the key keeps its size; its fill turns green and its label slides up and out while the confirmation slides up and in.
-   label: the new words; bg: the new fill (null keeps it: a text key); fg: the new colour. Resolves after the hold. */
-function morph(key,{label='Saved',bg=C.green,fg=C.onGreen,hold=DUR.hold,tick=true,align='center'}={}){return new Promise(res=>{if(!key){res();return}
-  key.dataset.morphed='1';key.style.pointerEvents='none';
+/* ---------- confirm: a key turns into its confirmation ----------
+   The key keeps its size. The new fill spreads from the finger as a circle (so red never blends through brown into green); the
+   label slides up and out while "✓ Saved" slides up and in, 40 ms behind; the tick draws. Then it holds 0.5 s and resolves.
+   label: the new words; bg: the new fill (null: a text key keeps its background and only its words change); fg: the new colour. */
+const TICK=(s,c)=>`<svg width="${s}" height="${s}" viewBox="0 0 14 14" style="display:block;flex:none;overflow:visible"><path data-tickp d="M2.4 7.4l3 3 6.2-6.8" pathLength="1" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function morph(key,{label='Saved',bg=C.green,fg=C.onGreen,hold=V.hold,tick=true,align='center',haptic:hk='success'}={}){return new Promise(res=>{if(!key){res();return}
+  key.dataset.morphed='1';key.style.pointerEvents='none';haptic(hk,label);
   const lab=key.querySelector('[data-klabel]')||key.querySelector('span:last-child')||key;const cs=getComputedStyle(lab);
-  const host=lab.parentElement||key;const box=document.createElement('span');
-  box.setAttribute('data-morph','');box.style.cssText=`position:absolute;inset:0;display:flex;align-items:center;justify-content:${align==='end'?'flex-end':'center'};gap:${bg?8:5}px;white-space:nowrap;color:${fg};font:${cs.font};letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform};pointer-events:none`;
+  const box=document.createElement('span');
+  box.setAttribute('data-morph','');box.style.cssText=`position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:${align==='end'?'flex-end':'center'};gap:${bg?8:5}px;white-space:nowrap;color:${fg};font:${cs.font};letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform};pointer-events:none`;
   box.innerHTML=`${tick?TICK(Math.round(parseFloat(cs.fontSize)*.9),fg):''}<span style="position:relative;top:${cs.top}">${label}</span>`;
-  if(getComputedStyle(key).position==='static')key.style.position='relative';key.appendChild(box);
-  const fast=still();const r=rm();
-  if(!fast&&!r)key.animate([{transform:'scale(1)'},{transform:'scale(.97)'}],{duration:DUR.press,easing:EASE.press,fill:'forwards'}).finished.then(()=>key.animate([{transform:'scale(.97)'},{transform:'scale(1)'}],{duration:DUR.release,easing:EASE.settle,fill:'forwards'}));
-  const old=[...key.childNodes].filter(n=>n!==box);const fadeOld=o=>o.nodeType===1?o.animate(r?[{opacity:1},{opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-60%)'}],{duration:fast?0:DUR.morph*.7,easing:EASE.out,fill:'forwards'}):(o.textContent='');
-  old.forEach(fadeOld);
-  if(bg){const from=getComputedStyle(key).backgroundColor;key.animate([{backgroundColor:from},{backgroundColor:bg}],{duration:fast?0:DUR.morph,easing:EASE.out,fill:'forwards'});key.style.background=bg;key.style.boxShadow='inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(0,0,0,.3)'}
-  box.animate(r?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(60%)'},{opacity:1,transform:'none'}],{duration:fast?0:DUR.morph,delay:fast||r?0:60,easing:EASE.settle,fill:'backwards'});
-  setTimeout(res,fast?0:DUR.morph+hold)})}
-/* a line of words that changes to another (the weigh-in chip after Save): out up, in from below */
+  if(getComputedStyle(key).position==='static')key.style.position='relative';
+  const fast=still(),r=rm(),old=[...key.childNodes];
+  if(bg){/* the fill: a circle from the finger (or the key's centre) that covers the key */const R=key.getBoundingClientRect(),use=performance.now()-lastDown.t<1200&&lastDown.x>=R.left-20&&lastDown.x<=R.right+20,
+      cx=use?lastDown.x-R.left:R.width/2,cy=use?lastDown.y-R.top:R.height/2,rad=Math.ceil(Math.hypot(Math.max(cx,R.width-cx),Math.max(cy,R.height-cy)))+2;
+    key.style.overflow='hidden';const disc=document.createElement('span');disc.setAttribute('data-morphfill','');
+    disc.style.cssText=`position:absolute;left:${cx-rad}px;top:${cy-rad}px;width:${2*rad}px;height:${2*rad}px;border-radius:50%;background:${bg};z-index:1;pointer-events:none`;
+    key.appendChild(disc);if(!fast)anim(disc,[{transform:'scale(0)'},{transform:'scale(1)'}],'confirm',{rmKf:[{opacity:0},{opacity:1}]});
+    /* once the circle has all but covered it (200 ms), the key itself takes the new fill, so the slivers left at its far corners match */
+    setTimeout(()=>{key.style.background=bg},fast?0:200);
+    key.style.boxShadow='inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(0,0,0,.3)'}
+  key.appendChild(box);
+  old.forEach(o=>{if(o.nodeType!==1){o.textContent='';return}if(fast){o.style.opacity=0;return}
+    const a=r?o.animate([{opacity:1},{opacity:0}],{duration:V.fade.duration,fill:'forwards'}):o.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-55%)'}],{...ease('confirm'),duration:Math.round(ease('confirm').duration*.7),fill:'forwards'})});
+  if(!fast){anim(box,[{opacity:0,transform:'translateY(55%)'},{opacity:1,transform:'none'}],'confirm',{delay:40,rmKf:[{opacity:0},{opacity:1}]});
+    const tp=box.querySelector('[data-tickp]');if(tp&&!r){tp.style.strokeDasharray='1';anim(tp,[{strokeDashoffset:1},{strokeDashoffset:0}],'confirm',{delay:120})}}
+  /* sheets close on their own key later: a key that is still on screen ends as its plain confirmed state */
+  setTimeout(res,fast?0:ease('confirm').duration+hold)})}
+/* a line of words that changes to another (the weigh-in chip after Save): out up, in from below, on the settle spring */
 function swapText(el,html){if(!el)return;if(still()){el.innerHTML=html;return}
-  const r=rm();el.animate(r?[{opacity:1},{opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-6px)'}],{duration:140,easing:EASE.out}).finished.then(()=>{el.innerHTML=html;
-    el.animate(r?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:220,easing:EASE.settle})})}
+  const r=rm(),w0=el.getBoundingClientRect().width;
+  const out=el.animate(r?[{opacity:1},{opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-6px)'}],{duration:120,easing:'ease-in',fill:'forwards'});
+  out.finished.then(()=>{out.cancel();el.innerHTML=html;sizeFrom(el,w0);anim(el,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],'settle',{rmKf:[{opacity:0},{opacity:1}]})})}
+/* a chip whose width changed: it grows from its old width on the settle spring (its content stays centred, so it reveals outward) */
+function sizeFrom(el,w0){if(!el||still()||rm())return;const w1=el.getBoundingClientRect().width;if(Math.abs(w1-w0)<.5)return;
+  if(el._wa)el._wa.cancel();el._wa=el.animate([{width:w0+'px'},{width:w1+'px'}],{...ease('settle')})}
 
-/* ---------- rise ---------- */
-function rise(layer){if(still()||!layer)return;const col=layer.querySelector('[data-pgcol],[data-pcol],[data-shscroll],[data-sbody]')||(layer.classList.contains('csheet')?layer:null);if(!col)return;
-  const r=rm(),H0=root.innerHeight||900;const kids=[...col.children].filter(e=>!e.matches('[data-grab],[data-shhead],[data-headspace],[data-tail],[data-blk="shead"]')&&e.getBoundingClientRect().height>0&&e.getBoundingClientRect().top<H0).slice(0,DUR.riseMax);
-  kids.forEach((e,i)=>e.animate(r?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:DUR.rise,delay:DUR.riseDelay+i*DUR.step,easing:EASE.settle,fill:'backwards'}))}
+/* ---------- the live comparison line (weigh-in) ----------
+   The number in it rolls; the words around it change in place; the arrow turns rather than swaps; the chip's width follows. */
+function liveLine(chip,html,dir){if(!chip)return;const w0=chip.getBoundingClientRect().width,t=document.createElement('span');t.innerHTML=html;
+  const nn=t.querySelector('[data-wn]'),on=chip.querySelector('[data-wn]');
+  const words=e=>e?[...e.querySelectorAll('[data-ww]')].map(x=>x.textContent).join('|'):'',arrow=e=>{const a=e.querySelector('[data-warrow]');return a?a.dataset.warrow:''};
+  if(nn&&on&&words(t)===words(chip)&&!still()){roll(on,nn.textContent,{dir:Math.sign(num(nn.textContent)-num(on.textContent))||1})}
+  else if(nn&&on&&!still()&&arrow(t)===arrow(chip)){roll(on,nn.textContent);chip.querySelectorAll('[data-ww]').forEach((w,i)=>{const nw=t.querySelectorAll('[data-ww]')[i];if(nw&&nw.textContent!==w.textContent){w.textContent=nw.textContent;fadeIn(w)}})}
+  else {chip.innerHTML=html;const n=chip.querySelector('[data-wn]');if(n&&!still())n.innerHTML=rollMarkup(n.textContent);if(!still())fadeIn(chip)}
+  sizeFrom(chip,w0)}
 
-/* ---------- springs ---------- */
-/* a critically damped spring (no overshoot): x → to, starting with velocity v (units / s); response in s. Returns a stop(). */
-function spring(x,to,v,onStep,onDone,{response=SPR.snap.response,damping=SPR.snap.damping}={}){const w=2*Math.PI/response,k=w*w,c=2*damping*w;let last=null,id=0,dead=false;
-  const step=t=>{if(dead)return;const dt=last==null?1/60:Math.min(.032,(t-last)/1000);last=t;for(let i=0;i<4;i++){const a=-k*(x-to)-c*v;v+=a*dt/4;x+=v*dt/4}
-    if(Math.abs(x-to)<.002&&Math.abs(v)<.02){onStep(to,0);onDone&&onDone();return}onStep(x,v);id=requestAnimationFrame(step)};id=requestAnimationFrame(step);return ()=>{dead=true;cancelAnimationFrame(id)}}
-/* coast: exponential decay that lands exactly on `to` (to − x has v's sign), the way a flicked scroll view slows */
-function coast(x,to,v,onStep,onDone){const D=to-x,kk=v/D;if(!(kk>0)||!isFinite(kk))return spring(x,to,v,onStep,onDone);let t0=null,id=0,dead=false;
-  const step=t=>{if(dead)return;if(t0==null)t0=t;const s=(t-t0)/1000,rem=D*Math.exp(-kk*s),xx=to-rem;if(Math.abs(rem)<.01){onStep(to,0);onDone&&onDone();return}onStep(xx,kk*rem);id=requestAnimationFrame(step)};
-  id=requestAnimationFrame(step);return ()=>{dead=true;cancelAnimationFrame(id)}}
+/* ---------- rise: a layer's first blocks follow it in ----------
+   A sheet's first blocks rise 8 pt behind it; a page's first blocks follow it in from the right (12 pt), the way it moves. 24 ms
+   apart, at most four, on the settle spring. Under Reduce Motion: a fade. Never on a redraw, only when the layer arrives. */
+function rise(layer,{dir='up'}={}){if(still()||!layer)return;const col=layer.querySelector('[data-pgcol],[data-pcol],[data-shscroll],[data-sbody]')||(layer.classList.contains('csheet')?layer:null);if(!col)return;
+  const H0=root.innerHeight||900;const kids=[...col.children].filter(e=>!e.matches('[data-grab],[data-shhead],[data-headspace],[data-tail],[data-blk="shead"]')&&e.getBoundingClientRect().height>0&&e.getBoundingClientRect().top<H0).slice(0,4);
+  const from=dir==='up'?'translateY(8px)':'translateX(12px)';
+  kids.forEach((e,i)=>anim(e,[{opacity:dir==='up'?0:.5,transform:from},{opacity:1,transform:'none'}],'settle',{delay:i*V.stagger,rmKf:[{opacity:0},{opacity:1}]}))}
 
-/* ---------- frame timing (for the tests) ---------- */
-const FT={on:false,t:[],start(){this.t=[];this.on=true;let l=performance.now();const f=n=>{if(!this.on)return;this.t.push(n-l);l=n;requestAnimationFrame(f)};requestAnimationFrame(f)},
+/* ---------- charts draw in, once, when their page first appears ----------
+   Lines draw from their start (stroke), the area under them and end dots fade in behind the line; bars rise from the baseline,
+   left to right in 12 ms steps (at most 240 ms of stagger). Fill spring. A chart is [data-chart] (or a known chart container). */
+const CHART_SEL='[data-chart],[data-flex] svg,[data-trend] svg,[data-volchart] svg,[data-liftchart] svg';
+function drawCharts(scope){if(!scope||still())return 0;let n=0;const r=rm();
+  const svgs=[...scope.querySelectorAll(CHART_SEL)].map(e=>e.tagName==='svg'?e:e.querySelector('svg')).filter(Boolean);
+  for(const svg of new Set(svgs)){const R=svg.getBoundingClientRect();if(R.width<120||R.top>(root.innerHeight||900))continue;
+    if(r){svg.animate([{opacity:0},{opacity:1}],{duration:V.fade.duration});n++;continue}
+    const lines=[...svg.querySelectorAll('path,polyline')].filter(p=>{const f=p.getAttribute('fill'),s=p.getAttribute('stroke');return s&&s!=='none'&&(!f||f==='none')&&!p.getAttribute('stroke-dasharray')&&(parseFloat(p.getAttribute('stroke-width'))||1)>=1.4});
+    const bars=[...svg.querySelectorAll('rect')].filter(b=>{const h=+b.getAttribute('height'),f=b.getAttribute('fill');return h>2&&f&&f!=='none'&&!b.getAttribute('stroke')&&+b.getAttribute('width')<R.width*.5});
+    const areas=[...svg.querySelectorAll('path')].filter(p=>{const f=p.getAttribute('fill');return f&&/url\(/.test(f)});
+    const dots=[...svg.querySelectorAll('circle')];
+    lines.forEach(p=>{let L=0;try{L=p.getTotalLength()}catch{}if(L<30)return;p.style.strokeDasharray=L;anim(p,[{strokeDashoffset:L},{strokeDashoffset:0}],'fill',{fill:'backwards'});n++;
+      setTimeout(()=>{p.style.strokeDasharray=''},ease('fill').duration+40)});
+    if(lines.length)[...areas,...dots].forEach(e=>{anim(e,[{opacity:0},{opacity:1}],'fill',{delay:ease('fill').duration*.5})});
+    const step=bars.length?Math.min(12,240/bars.length):0;
+    bars.sort((a,b)=>+a.getAttribute('x')-+b.getAttribute('x')).forEach((b,i)=>{b.style.transformBox='fill-box';b.style.transformOrigin='center bottom';anim(b,[{transform:'scaleY(0)'},{transform:'none'}],'fill',{delay:i*step});n++})}
+  return n}
+/* a range switch: the old plot shrinks (or stretches) toward where its days sit in the new range, anchored on today at the right edge,
+   and fades out while the new plot arrives from the inverse; axis labels cross-fade. ratio = new span / old span. */
+function morphChart(oldBox,newBox,ratio){if(!oldBox||!newBox||still())return;const r=rm(),R0=newBox.getBoundingClientRect();
+  if(r||!isFinite(ratio)||ratio<=0){newBox.animate([{opacity:0},{opacity:1}],{duration:V.fade.duration});return}
+  const host=newBox.parentElement;if(getComputedStyle(host).position==='static')host.style.position='relative';
+  const ghost=oldBox;ghost.setAttribute('data-ghost','');ghost.querySelectorAll('*').forEach(e=>{for(const at of [...e.attributes])if(/^data-|^id$/.test(at.name))e.removeAttribute(at.name)});
+  for(const at of [...ghost.attributes])if(/^data-(?!ghost)/.test(at.name))ghost.removeAttribute(at.name);ghost.style.cssText+=`;position:absolute;left:${newBox.offsetLeft}px;top:${newBox.offsetTop}px;width:${R0.width}px;margin:0;pointer-events:none;z-index:1`;ghost.removeAttribute('data-flex');host.appendChild(ghost);
+  const sv=ghost.querySelector('svg'),nv=newBox.querySelector('svg');const e=ease('settle');
+  if(sv){sv.style.transformOrigin='right center';sv.animate([{transform:'none',opacity:1},{transform:`scaleX(${1/ratio})`,opacity:0}],{...e,fill:'forwards'})}
+  [...ghost.children].forEach(c=>{if(c!==sv&&!c.contains(sv))c.animate([{opacity:1},{opacity:0}],{duration:140,fill:'forwards'})});
+  ghost.animate([{opacity:1},{opacity:1}],{duration:e.duration}).finished.then(()=>ghost.remove());
+  if(nv){nv.style.transformOrigin='right center';nv.animate([{transform:`scaleX(${ratio})`,opacity:0},{transform:'none',opacity:1}],{...e,fill:'backwards'})}
+  [...newBox.children].forEach(c=>{if(c!==nv&&!c.contains(nv))c.animate([{opacity:0},{opacity:1}],{duration:200,delay:80,fill:'backwards'})})}
+
+/* a segmented control's selection slides from the old segment to the new one (settle): a stand-in of the selected fill travels
+   under the labels while the new segment's own fill waits */
+function segSlide(r0,el){if(!r0||!el||still()||rm())return;const r1=el.getBoundingClientRect(),host=el.parentElement,H0=host.getBoundingClientRect();if(Math.abs(r0.left-r1.left)<1)return;
+  const cs=getComputedStyle(el),g=document.createElement('span');g.style.cssText=`position:absolute;left:${r1.left-H0.left}px;top:${r1.top-H0.top}px;width:${r1.width}px;height:${r1.height}px;border-radius:${cs.borderRadius};background:${cs.backgroundColor};box-shadow:${cs.boxShadow};pointer-events:none;z-index:0`;
+  if(getComputedStyle(host).position==='static')host.style.position='relative';[...host.children].forEach(c=>{c.style.position=c.style.position||'relative';c.style.zIndex=1});host.insertBefore(g,host.firstChild);
+  const bg=el.style.background,bs=el.style.boxShadow;el.style.background='transparent';el.style.boxShadow='none';
+  const a=anim(g,[{transform:`translateX(${r0.left-r1.left}px) scaleX(${r0.width/r1.width})`},{transform:'none'}],'settle',{fill:'none'});
+  const end=()=>{g.remove();el.style.background=bg;el.style.boxShadow=bs};if(a)a.finished.then(end,end);else end()}
+/* the days a range label covers (for morphChart's ratio) */
+const SPAN={'1m':30,'3m':91,'all':104,'1M':30,'3M':91,'6M':182,'1Y':365,'All':460,'7':7,'30':30,'7d':7,'30d':30,'week':7,'month':30};
+function rangeMorph(oldEl,newEl,from,to){const a=SPAN[from],b=SPAN[to];if(!oldEl||!newEl)return;morphChart(oldEl,newEl,a&&b?b/a:NaN)}
+/* ---------- FLIP: things that moved because of a change slide to their new place (settle spring) ----------
+   flip(scope, sel, mutate, key) records where each element is, runs mutate(), then plays each from its old place to its new one.
+   New elements fade in (and rise 6 pt); removed ones are simply gone (the space they leave closes on the spring). */
+function flip(scope,sel,mutate,keyOf=e=>e.dataset.flip||e.dataset.tile){const before=new Map();scope.querySelectorAll(sel).forEach(e=>{const k=keyOf(e);if(k)before.set(k,e.getBoundingClientRect())});
+  mutate();if(still())return;const r=rm();let n=0;
+  scope.querySelectorAll(sel).forEach(e=>{n++;const k=keyOf(e),a=before.get(k),b=e.getBoundingClientRect();
+    if(!a){anim(e,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],'settle',{rmKf:[{opacity:0},{opacity:1}]});return}
+    const dx=a.left-b.left,dy=a.top-b.top;if(Math.abs(dx)<.5&&Math.abs(dy)<.5)return;
+    anim(e,[{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],'settle',{rmKf:[{opacity:.4},{opacity:1}]})})}
+
+/* ---------- frame timing (for the tests and motion.md) ---------- */
+const FT={on:false,t:[],at:[],start(){this.t=[];this.at=[];this.on=true;let l=performance.now();const t0=l;const f=n=>{if(!this.on)return;this.t.push(n-l);if(n-l>20)this.at.push([Math.round(l-t0),Math.round(n-l)]);l=n;requestAnimationFrame(f)};requestAnimationFrame(f)},
   stop(){this.on=false;const a=this.t.slice(1).sort((x,y)=>x-y);if(!a.length)return {n:0};const mean=a.reduce((x,y)=>x+y,0)/a.length;return {n:a.length,mean:+mean.toFixed(2),p95:+a[Math.floor(a.length*.95)].toFixed(2),max:+a[a.length-1].toFixed(2),over20:a.filter(x=>x>20).length}}};
 
-root.MOTION={rm,EASE,DUR,SPR,rollMarkup,roll,rollFrom,rollTile,numEl,fill,press,morph,swapText,rise,spring,coast,TICK,FT};
+root.MOTION={rm,V,ease,anim,EASE,DUR,SPR,Spring,spring,coast,rubber,velocity,haptic,HAP,installPress,pressIn,pressOut,press,lastDown,
+  rollMarkup,roll,rollFrom,rollTile,numEl,fill,morph,swapText,sizeFrom,liveLine,rise,drawCharts,morphChart,rangeMorph,segSlide,flip,TICK,FT,still};
 })(typeof window!=='undefined'?window:globalThis);
 
 /* ---- src/ui.js ---- */
@@ -1038,7 +1212,8 @@ UI.route('workout',{kind:'page',
       log(el,ctx,a){ctx.open('log',{day:a.day})},move(el,ctx,a){ctx.open('move',{day:a.day})},
       muscles(el,ctx){ctx.open('volume',{view:'muscle'})},
       warm(el,ctx){ctx.toast('Warm-up sets can be turned off in the logger','')},
-      start(el,ctx){ctx.toast('Start opens the logger',`<span style="color:${C.g2}">not in this prototype</span>`)},
+      start(el,ctx,a){const d=ctx.dayAt(a&&a.day!=null?a.day:ctx.TODAY);if(d.today&&d.st==='plan'&&root.BRUUT){ctx.home.sets=[];root.MOTION.haptic('impact.medium','start');const L=ctx.open('session',{day:d.i},{from:el});if(L)L.zoomTo=el;return}
+        ctx.toast('Start opens the logger',`<span style="color:${C.g2}">not in this prototype</span>`)},
       share(el,ctx){ctx.toast('Shares the record','')}}});
 root.WK=WK;
 })(typeof window!=='undefined'?window:globalThis);
@@ -1262,6 +1437,8 @@ function EROW(dv,inner,{last=false,lifted=false,h=52}={}){
   if(lifted)return `<div style="position:relative;height:${h}px"><span style="position:absolute;left:0;right:0;top:5px;bottom:5px;border-radius:12px;border:1.3px dashed ${C.g3};box-sizing:border-box"></span>
     <div data-row data-lifted style="position:absolute;left:-10px;right:-10px;top:-28px;height:${h}px;padding:0 10px;box-sizing:border-box;display:flex;align-items:center;gap:10px;border-radius:16px;background:${C.bar};box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px ${C.rim3},0 12px 28px rgba(0,0,0,.55);z-index:2">${inner}</div></div>`;
   return `<div data-row style="position:relative;height:${h}px;display:flex;align-items:center;gap:${dv.se?8:10}px">${inner}${last?'':`<span data-hair style="position:absolute;left:0;right:0;bottom:0;height:1px;background:${C.hair}"></span>`}</div>`}
+const FLIPE=fn=>{const M=root.MOTION,scr=document.querySelector('[data-screen]');if(!M||!scr){fn();return}
+  M.flip(scr,'[data-below] [data-tile], .sheet[data-sheet=edithome] [data-row]',fn,e=>e.dataset.tile?'t:'+e.dataset.tile:(e.querySelector('[data-tile-k]')?'r:'+e.querySelector('[data-tile-k]').dataset.tileK:null))};
 UI.route('edithome',{kind:'sheet',
   render(ctx,{tab='home',state='',cat='All',added=[]}={}){const dv=ctx.dv,m=UI.M(dv),hid=ctx.home.FLOW?ctx.home.FLOW.hidden:[],all=TILES(dv),on=all.filter(t=>!hid.includes(t.k)),off=all.filter(t=>hid.includes(t.k));
     const sizes=ctx.home.FLOW&&ctx.home.FLOW.sizes||{};
@@ -1284,7 +1461,9 @@ UI.route('edithome',{kind:'sheet',
           <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:6px">${SIZES(t.k,t.cur,t.av,22)}<span data-tap="add" data-tile-k="${t.k}" data-btn="add" data-hit="44" style="position:relative;height:32px;padding:0 ${isOn?9:12}px 0 ${isOn?8:10}px;border-radius:16px;display:flex;align-items:center;gap:${isOn?4:5}px;font:700 13px/1 ${F};white-space:nowrap;${isOn?`background:rgba(47,214,123,.15);color:${C.green}`:`background:${C.bar};color:${C.t};box-shadow:inset 0 1px 0 rgba(255,255,255,.10)`}"><span style="position:absolute;inset:-6px -2px"></span>${isOn?H.CHECK(12,C.green,2.2)+'Added':UI.PLUSI(10,C.t,2)+'Add'}</span></div></div>`}).join('')}</div>`}
     return UI.SHEET(dv,{id:'edithome',title:'Edit Home',body})},
   on:{tab(el,ctx,a,L){ctx.replace('edithome',{...a,tab:el.dataset.segK,state:''},L)},cat(el,ctx,a,L){ctx.replace('edithome',{...a,cat:el.dataset.cat},L)},
-      hide(el,ctx,a,L){ctx.home.hide(el.dataset.tileK,true);ctx.replace('edithome',{...a,state:''},L)},show(el,ctx,a,L){ctx.home.hide(el.dataset.tileK,false);ctx.replace('edithome',a,L)},
+      /* pages-v3: hiding or showing a tile moves the rows in the sheet and the tiles on Home to their new places on the settle spring
+         (FLIP); the row that changed group fades in where it lands */
+      hide(el,ctx,a,L){FLIPE(()=>{ctx.home.hide(el.dataset.tileK,true);ctx.replace('edithome',{...a,state:''},L)})},show(el,ctx,a,L){FLIPE(()=>{ctx.home.hide(el.dataset.tileK,false);ctx.replace('edithome',a,L)})},
       size(el,ctx,a,L){const S=ctx.home.FLOW.sizes=ctx.home.FLOW.sizes||{};S[el.dataset.tileK]=el.dataset.size;ctx.replace('edithome',a,L);ctx.toast('Sizes are drawn in the sheet only in this prototype','')},
       add(el,ctx,a,L){const k=el.dataset.tileK;if(ctx.home.FLOW.hidden.includes(k)){ctx.home.hide(k,false);ctx.replace('edithome',a,L);return}const s=new Set(a.added||[]);s.has(k)?s.delete(k):s.add(k);ctx.replace('edithome',{...a,added:[...s]},L)},
       reset(el,ctx){ctx.open('resethome',{})}}});
@@ -1316,6 +1495,52 @@ UI.route('tilemenu',{kind:'overlay',
       own(el,ctx,a){ctx.close();const r=BRUUT.TILEROUTE[a.tile];ctx.toast('Opens this tile’s own setting','')},
       mhide(el,ctx,a){ctx.close();ctx.home.hide(a.tile,true);ctx.toast('Hidden from Home','Undo',()=>{ctx.home.hide(a.tile,false)})},
       medit(el,ctx){ctx.open('edithome',{},{closeFirst:true})}}});
+})(typeof window!=='undefined'?window:globalThis);
+
+/* ---- src/pg-session.js ---- */
+/* BRUUT pages-v3 · Start → the workout, as far as the handoff (the logger itself is not in this prototype).
+   Start presses in; the workout grows out of the key (it keeps the key's red for its first frames, then becomes the page), the way
+   SwiftUI's zoom navigation transition grows a destination from its source. The first lift's sets can be checked off; Finish turns
+   into ✓ Done, the workout shrinks back into the day's card, and Home shows the finished day (proto.js ctx.home.finish):
+   the week row's day turns emerald, the card becomes the done card, the record's gold line arrives, This week ticks up.
+   The ⌄ key (or a pull down on the header) puts the workout away without finishing; it shrinks back into Start. */
+(function(root){
+const H=root.HOME,UI=root.UI,C=H.C,F=H.F,U=H.U,TN=H.TN;
+const CHECKC=(s,done)=>`<span data-ck style="position:relative;width:${s}px;height:${s}px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 1.8px ${done?C.green:C.g3}">
+  <span data-ckfill style="position:absolute;inset:0;border-radius:50%;background:${C.green};${done?'':'transform:scale(0);'}"></span>
+  <svg width="${s*.62}" height="${s*.62}" viewBox="0 0 14 14" style="position:relative;display:block;overflow:visible"><path data-ckp d="M2.4 7.4l3 3 6.2-6.8" pathLength="1" fill="none" stroke="${C.onGreen}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:1;stroke-dashoffset:${done?0:1}"/></svg></span>`;
+function SETROW(dv,l,k,done,last){return `<div data-setrow="${k}" data-tap="setcheck" data-k="${k}" style="position:relative;height:56px;display:flex;align-items:center;gap:14px">
+  <span style="width:52px;font:600 13px/18px ${F};color:${C.g2};${TN}">Set ${k+1}</span>
+  <span data-setfig style="flex:1;font:700 17px/22px ${U};letter-spacing:-.03em;color:${done?C.g1:C.t};${TN}">${l.w} <span style="font:600 13px/1 ${F};color:${C.g2};letter-spacing:0">lb</span> × ${l.r}</span>
+  <span data-setcheck="${k}" data-hit="44" style="position:relative;width:44px;height:44px;margin-right:-8px;display:grid;place-items:center"><span style="position:absolute;inset:-4px"></span>${CHECKC(28,done)}</span>
+  ${last?'':`<span data-hair style="position:absolute;left:66px;right:0;bottom:0;height:1px;background:${C.hair}"></span>`}</div>`}
+UI.route('session',{kind:'page',enter:'zoom',noDraw:true,
+  render(ctx,{day}={}){const dv=ctx.dv,m=UI.M(dv),d=ctx.dayAt(day!=null?day:ctx.TODAY),l=d.lifts[0],nx=d.lifts[1],done=ctx.home.sets||[];
+    const head=`<div data-blk="shead" style="position:absolute;left:${m.G}px;right:${m.G}px;top:${m.hTop}px;height:${m.hH}px;display:flex;align-items:center;justify-content:space-between;z-index:3">
+      <div data-tap="close" data-btn="minimize" data-hit="44" aria-label="Put the workout away" style="position:relative;width:40px;height:40px;border-radius:50%;${UI.GLASS};display:grid;place-items:center;flex:none"><span style="position:absolute;inset:-2px"></span>${H.CHEV(16,C.t,'d')}</div>
+      <div style="position:absolute;left:52px;right:52px;text-align:center;font:600 17px/22px ${F};color:${C.t}">${d.name}</div>
+      <span data-timer style="font:600 15px/20px ${F};color:${C.redT};${TN}">0:00</span></div>`;
+    const body=`<div data-blk="title" style="margin:0 ${m.G}px">${H.EYE('Live · lift 1 of '+d.lifts.length,C.redT)}<div style="margin-top:4px;font:700 ${m.title}px/1 ${U};letter-spacing:-.04em;margin-left:-1.6px;color:${C.t};white-space:nowrap">${l.n}</div></div>
+      ${UI.CARD(dv,Array.from({length:l.s},(_,k)=>SETROW(dv,l,k,done.includes(k),k===l.s-1)).join(''),{mt:14,attr:'data-blk="sets" data-tile="sets"',pt:0,pb:0})}
+      <div data-blk="next" style="margin:12px ${m.G+m.P}px 0;font:500 13px/18px ${F};color:${C.g2};${TN}">Next · ${nx?`${nx.n} ${nx.w?nx.w+' × '+nx.r:''}`:'done after this'}</div>
+      <div data-blk="note" class="prop" style="margin:18px ${m.G+m.P}px 0;font:500 13px/18px ${F};color:${C.g3}">The logger (rest timer, weights, the other lifts) is not in this prototype; this is the hand-off into it. Check off sets, then Finish.</div>`;
+    const foot=`<div data-key="finish" data-tap="finish" style="position:relative;height:${dv.se?48:54}px;border-radius:${dv.se?24:27}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;font:800 17px/1 ${F};letter-spacing:.12em;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14)"><span data-klabel style="margin-right:-.12em">FINISH</span></div>`;
+    return `<div class="pg" data-page="session" style="z-index:40">
+      <div class="pgscroll" data-pgscroll><div class="pgcol" data-pgcol style="padding:${m.hTop+m.hH+16}px 0 ${dv.H-dv.navTop+24}px">${body}</div></div>
+      ${head}<div data-pgfoot data-blk="pgfoot" style="position:absolute;left:${m.G}px;right:${m.G}px;top:${dv.navTop+2}px;z-index:4">${foot}</div></div>`},
+  mount(el,ctx,a,L){const t0=Date.now(),tm=el.querySelector('[data-timer]');L.timer=setInterval(()=>{if(!el.isConnected){clearInterval(L.timer);return}const s=Math.floor((Date.now()-t0)/1000);tm.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)},
+  on:{setcheck(row,ctx,a,L){const k=+row.dataset.k,S=ctx.home.sets=ctx.home.sets||[],M=root.MOTION,ck=row.querySelector('[data-ck]'),fill=ck.querySelector('[data-ckfill]'),p=ck.querySelector('[data-ckp]'),fig=row.querySelector('[data-setfig]');
+      if(S.includes(k)){/* un-check: back to open, quietly */S.splice(S.indexOf(k),1);fill.style.transform='scale(0)';p.style.strokeDashoffset=1;ck.style.boxShadow=`inset 0 0 0 1.8px ${C.g3}`;fig.style.color=C.t;M.anim(fill,[{transform:'scale(1)'},{transform:'scale(0)'}],'settle',{rmKf:[{opacity:1},{opacity:0}]});return}
+      /* check: the disc fills from the centre on the confirm spring, the tick draws, the figures step back to grey */
+      S.push(k);M.haptic('impact.medium','set done');fill.style.transform='';p.style.strokeDashoffset=0;ck.style.boxShadow=`inset 0 0 0 1.8px ${C.green}`;fig.style.color=C.g1;
+      M.anim(fill,[{transform:'scale(.4)',opacity:.6},{transform:'none',opacity:1}],'confirm',{rmKf:[{opacity:0},{opacity:1}]});
+      M.anim(p,[{strokeDashoffset:1},{strokeDashoffset:0}],'confirm',{delay:60});
+      M.anim(fig,[{opacity:.6},{opacity:1}],'settle')},
+    finish(key,ctx,a,L){if(key.dataset.morphed)return;clearInterval(L.timer);
+      const day=a.day!=null?a.day:ctx.TODAY;
+      /* Home is redrawn behind the workout while ✓ Done holds (it covers Home), then the workout shrinks and Home's sequence plays */
+      setTimeout(()=>ctx.home.finishPrepare(day),root.MOTION.ease('confirm').duration);
+      root.MOTION.morph(key,{label:'DONE',hold:380}).then(()=>{ctx.home.finishPrepare(day);ctx.home.finishPlay()})}}});
 })(typeof window!=='undefined'?window:globalThis);
 
 /* ---- src/b-data.js ---- */
@@ -1841,8 +2066,9 @@ function WEIGHLINE(S,text){const b=S.body,u=b.unit,BU=PD.BU,d=S.sheet.d,edit=!!d
   const ent=b.entries.slice().sort((x,y)=>y.k-x.k||y.min-x.min),self=edit?ent.find(e=>e.id===d.id):null,prev=edit?ent[ent.indexOf(self)+1]:ent[0];
   if(!text)return {html:'Type your weight',dir:0,ok};if(!ok)return {html:`Between ${u==='kg'?'20 and 400 kg':'45 and 881 lb'}`,dir:0,ok};if(!prev)return {html:'Your first weigh-in',dir:0,ok};
   const diff=Math.round((BU.v(lb,u)-BU.v(prev.lb,u))*10)/10,when=prev.k===S.today?'this morning':prev.k===S.today-1?'yesterday':`${PD.DOW[PD.dateOfK(prev.k).dow]}, ${PD.dlabel(prev.k)}`;
-  return {html:diff===0?`Same as ${when}`:`<span style="color:${C.t};font-weight:600">${Math.abs(diff).toFixed(1)} ${u}</span> ${diff<0?'under':'over'} ${when}`,dir:Math.sign(diff),ok}}
-const WCHIP=(L)=>`${ARROW(L.dir)}<span data-wline style="${TN}">${L.html}</span>`;
+  /* pages-v3: the number and the words are their own spans, so the number can roll and the words change in place (src/motion.js liveLine) */
+  return {html:diff===0?`Same as ${when}`:`<span style="color:${C.t};font-weight:600"><span data-wn>${Math.abs(diff).toFixed(1)}</span> ${u}</span> <span data-ww>${diff<0?'under':'over'}</span> <span data-ww>${when}</span>`,dir:Math.sign(diff),ok}}
+const WCHIP=(L)=>`${L.dir?`<span data-warrow="${L.dir}" style="display:flex">${ARROW(L.dir)}</span>`:''}<span data-wline style="${TN}">${L.html}</span>`;
 function S_WEIGHIN(dv,S){const b=S.body,u=b.unit,BU=PD.BU,d=S.sheet.d,edit=!!d.id,se=dv.se,kh=se?44:50,pad=!!d.pad;
   const L=WEIGHLINE(S,d.text),ok=L.ok;
   const key=(k,html)=>`<div data-tap="p:pad" data-v="${k}" data-padkey="${k}" style="height:${kh}px;border-radius:14px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top};display:grid;place-items:center;font:700 ${se?17:22}px/1 ${U};letter-spacing:-.02em;color:${C.t};${TN}">${html||k}</div>`;
@@ -1853,7 +2079,7 @@ function S_WEIGHIN(dv,S){const b=S.body,u=b.unit,BU=PD.BU,d=S.sheet.d,edit=!!d.i
   const numb=`<div data-wnum data-tap="p:wkeypad" data-btn="wnum" role="button" aria-label="${pad?'Use the ruler':'Type the weight'}" style="position:relative;height:${se?52:62}px;display:flex;align-items:baseline;justify-content:center;gap:8px;margin-top:${se?0:4}px">
      <span style="position:absolute;inset:-6px 40px"></span>
      <span data-draft style="display:inline-flex;align-items:baseline;font:700 ${NS}px/1 ${U};letter-spacing:-.04em;color:${d.text?C.t:C.g3};${TN}">${MO()?MO().rollMarkup(d.text||'0'):(d.text||'0')}</span>${pad?'<span data-caret></span>':''}<span style="font:600 17px/1 ${F};color:${C.g2}">${u}</span></div>`;
-  const chip=`<div style="display:flex;justify-content:center;margin-top:${se?4:6}px"><span data-wchip style="height:28px;padding:0 12px;border-radius:14px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2};display:inline-flex;align-items:center;gap:6px;font:500 13px/18px ${F};color:${C.g1};white-space:nowrap">${WCHIP(L)}</span></div>`;
+  const chip=`<div style="display:flex;justify-content:center;margin-top:${se?4:6}px"><span data-wchip style="height:28px;padding:0 12px;border-radius:14px;box-sizing:border-box;overflow:hidden;justify-content:center;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2};display:inline-flex;align-items:center;gap:6px;font:500 13px/18px ${F};color:${C.g1};white-space:nowrap">${WCHIP(L)}</span></div>`;
   const dial=`<div data-dial role="slider" tabindex="0" aria-label="Weight" aria-valuemin="${u==='kg'?20:45}" aria-valuemax="${u==='kg'?400:881}" aria-valuenow="${d.text||''}" aria-valuetext="${d.text||'none'} ${u}" style="position:relative;margin-top:${se?10:14}px;height:${se?68:76}px;border-radius:18px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2};overflow:hidden">
      <canvas data-dialc style="position:absolute;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(90deg,transparent 0,#000 20%,#000 80%,transparent 100%);mask:linear-gradient(90deg,transparent 0,#000 20%,#000 80%,transparent 100%)"></canvas>
      <span data-needle style="position:absolute;left:50%;top:${se?7:8}px;width:3px;height:${se?36:40}px;margin-left:-1.5px;border-radius:1.5px;background:${C.t};box-shadow:0 0 0 2px ${C.s2}"></span></div>
@@ -2529,6 +2755,9 @@ const dayAt=i=>{if(i<0||i>=N)return null;let d=BD.day(i,scn);
   /* Log it now, as planned: the missed day becomes a done day with its planned sets */
   if(FLOW.logged[i]&&d.st==='missed'){d.st='done';d.min=57;d.reps=d.lifts.map(l=>Array(l.s).fill(l.r));d.sets=d.reps.reduce((a,r)=>a+r.length,0);d.setsDone=d.sets;d.lifts.forEach((l,k)=>{l.reps=d.reps[k];l.best=false});d.late=true;
     d.coach='Logged late, as planned. It counts for the week and the volume.';d.vol=+(BD.volLb(d.lifts)/1000).toFixed(1)}
+  /* pages-v3: a workout finished in the session hand-off: today becomes done as planned, its first lift a new record */
+  if(FLOW.finished&&i===FLOW.finished.day&&d.st==='plan'){d.st='done';d.rec=true;d.min=56;d.reps=d.lifts.map(l=>Array(l.s).fill(l.r));d.sets=d.reps.reduce((a,r)=>a+r.length,0);d.setsDone=d.sets;
+    d.lifts.forEach((l,k)=>{l.reps=d.reps[k];l.best=k===0});d.bestTxt=`${d.lifts[0].n} ${d.lifts[0].w} × ${d.lifts[0].r}`;d.coach=`A record on ${d.lifts[0].n} today. Next push day I add 5 lb.`;d.vol=+(BD.volLb(d.lifts)/1000).toFixed(1)}
   Object.keys(FLOW.swapped).forEach(key=>{const [di,k]=key.split(':').map(Number);if(di===i&&d.lifts[k]){const a=FLOW.swapped[key];Object.assign(d.lifts[k],{n:a.n,key:a.key,w:a.w,up:0,swapped:true})}});
   if(scn.first){const dd=i===0?31:i,mo=i===0?'Aug':'Sep';Object.assign(d,{mo,dd,date:`${mo} ${dd}`,wk:1+Math.floor((i-7)/7)});if(i>7){d.st=d.type==='rest'?'rest':'plan'}}
   if(water[i]!=null)d.water=water[i];return d};
@@ -2572,8 +2801,8 @@ function NAV(){const NIC={home:'<svg width="22" height="20" viewBox="0 0 22 20" 
   prog:'<svg width="24" height="24" viewBox="0 0 24 24" style="display:block"><rect x="3" y="11" width="5" height="10" rx="1.7" fill="currentColor"/><rect x="9.5" y="6.5" width="5" height="14.5" rx="1.7" fill="currentColor"/><rect x="16" y="4" width="5" height="17" rx="1.7" fill="currentColor"/></svg>',
   health:'<svg width="24" height="24" viewBox="0 0 24 24" style="display:block"><path d="M12 21s-9-5.4-9-11.6A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 9 2.8C21 15.6 12 21 12 21z" fill="currentColor"/><path d="M5.6 11.8h3.2l1.5-2.6 2.4 4.9 1.7-2.3h3.9" fill="none" stroke="var(--cut)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
   const pillW=102,idleW=50,gap=2,pad=7,h=58,w=2*pad+pillW+3*idleW+3*gap,x=(W-w)/2;
-  const items=[['home','Home'],['train'],['prog'],['health']].map(([k,l])=>l?`<span data-tap="navhome" style="width:${pillW}px;height:44px;border-radius:22px;box-sizing:border-box;${N7?'':'padding-right:1px;'}background:${C.red};color:${C.ink};--cut:${C.red};display:flex;align-items:center;justify-content:center;gap:7px;font:700 14px/1 ${F};white-space:nowrap;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.12)">${NIC[k]}${l}</span>`
-    :`<span data-tap="navother" style="width:${idleW}px;height:44px;display:grid;place-items:center;color:rgba(236,241,245,.90);--cut:#1B2229;flex:none">${NIC[k]}</span>`).join('');
+  const items=[['home','Home'],['train'],['prog'],['health']].map(([k,l])=>l?`<span data-tap="navhome" data-tab-k="home" style="width:${pillW}px;height:44px;border-radius:22px;box-sizing:border-box;${N7?'':'padding-right:1px;'}background:${C.red};color:${C.ink};--cut:${C.red};display:flex;align-items:center;justify-content:center;gap:7px;font:700 14px/1 ${F};white-space:nowrap;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.12)">${NIC[k]}${l}</span>`
+    :`<span data-tap="navother" data-tab-k="${k}" style="width:${idleW}px;height:44px;display:grid;place-items:center;color:rgba(236,241,245,.90);--cut:#1B2229;flex:none">${NIC[k]}</span>`).join('');
   return `<div data-nav style="position:absolute;left:${x}px;top:${dv.navTop}px;width:${w}px;height:${h}px;border-radius:${h/2}px;z-index:20;box-shadow:0 1px 2px rgba(0,0,0,.45),0 8px 22px rgba(0,0,0,.34)">
     <div style="position:absolute;inset:0;border-radius:${h/2}px;backdrop-filter:blur(9px) saturate(.75) brightness(.9);-webkit-backdrop-filter:blur(9px) saturate(.75) brightness(.9);background:rgba(24,31,38,.40)"></div>
     <div style="position:absolute;inset:0;border-radius:${h/2}px;background:radial-gradient(120% 140% at 18% -40%,rgba(255,255,255,.11),rgba(255,255,255,0) 60%),linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 50%,rgba(255,255,255,.02));box-shadow:inset 0 1px 1px rgba(255,255,255,.16),inset 0 -1px 1px rgba(255,255,255,.04)"></div>
@@ -2599,7 +2828,7 @@ const capEl=()=>strack.querySelector('[data-cap]');
 /* selection marker position in track coordinates for a (possibly fractional) move from day a toward day b */
 const OFF=H.capOff(dv);
 function capX(i){return (wkOf(i)-shownWeek)*W+colX(i)+OFF}
-function placeCap(a,t,b=a){const x=capX(a)+(capX(b)-capX(a))*t;capEl().style.transform=`translate3d(${x-(colX(0)+OFF)}px,0,0)`}
+function placeCap(a,t,b=a){const x=capX(a)+(capX(b)-capX(a))*t+(move&&move.capD?move.capD*(1-t):0);capEl().style.transform=`translate3d(${x-(colX(0)+OFF)}px,0,0)`}
 
 /* ---------- header ---------- */
 function renderHeader(i,week){const d=dayAt(i);hd.innerHTML=H.HEADER(dv,d,scn,{week});}
@@ -2683,10 +2912,12 @@ function renderAll(){shownWeek=wkOf(sel);renderHeader(sel,wkOf(sel)+13);renderSt
 
 /* ---------- the spring ---------- */
 let anim=null;
-function spring(from,to,v0,onStep,onDone,{k=420,z=.9}={}){cancelAnimationFrame(anim);let x=from,v=v0,last=performance.now();const c=2*Math.sqrt(k)*z;
+/* pages-v3: the day pager, the strip and the ring move together on the `page` spring (response .36, critically damped; it was
+   k 420 / ζ .9 here and k 460 / ζ 1 for the layers). t is the move's progress; v0 its speed in t per s (a flick's, handed over). */
+function spring(from,to,v0,onStep,onDone,{response=window.MOTION?MOTION.V.page.response:.36,z=1}={}){cancelAnimationFrame(anim);const k=(2*Math.PI/response)**2;let x=from,v=v0,last=performance.now();const c=2*Math.sqrt(k)*z;
   const step=now=>{let dt=Math.min(.032,(now-last)/1000);last=now;
     for(let s=0;s<4;s++){const a=-k*(x-to)-c*v;v+=a*dt/4;x+=v*dt/4}
-    onStep(x);if(Math.abs(x-to)<.0008&&Math.abs(v)<.01){onStep(to);onDone&&onDone();return}anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+    onStep(x);if(Math.abs(x-to)<.0008&&Math.abs(v)<.01){anim=null;onStep(to);onDone&&onDone();return}anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
 
 /* a move in progress: from sel to target (a day index), t in 0..1 drives everything */
 let move=null;
@@ -2695,7 +2926,7 @@ function beginMove(target,{weekSwipe=false}={}){
   if(slotDay[k]!==target)fillSlot(k,target);
   const h0=hOf(1),h1=hOf(k),mx=Math.max(h0,h1);setPagerH(mx);
   move={target,dir,k,h0,h1,mx,weekSwipe,w0:shownWeek,w1:wkOf(target),swapped:false};return move}
-function stepMove(t){const m=move;if(!m)return;
+function stepMove(t){const m=move;if(!m)return;m.t=t;
   ptrack.style.transform=`translate3d(${-m.dir*t*W}px,0,0)`;
   below.style.transform=`translate3d(0,${(m.h0-m.mx)+t*(m.h1-m.h0)}px,0)`;
   if(!m.weekSwipe){const sw=(m.w1-m.w0)*W*t;strack.style.transform=`translate3d(${-sw}px,0,0)`;placeCap(sel,Math.max(0,Math.min(1,t)),m.target)}
@@ -2711,10 +2942,18 @@ function endMove(){const m=move;sel=m.target;move=null;shownWeek=wkOf(sel);
   /* rebuild around the new day; the visual result is identical, so nothing jumps */
   renderStrip();recolour(sel);
   const keep=slots[m.k].innerHTML;slots[1].innerHTML=keep;slotDay[1]=sel;ptrack.style.transform='translate3d(0,0,0)';
-  fillSlot(0,sel-1);fillSlot(2,sel+1);setPagerH(hOf(1));below.style.transform='';
+  /* pages-v3: the off-screen neighbours are refilled a moment later (each fill runs the fit rule), so the frame the move lands on
+     is not a long one; a drag that starts first fills what it needs itself (beginMove) */
+  setPagerH(hOf(1));below.style.transform='';const at=sel;setTimeout(()=>{if(sel!==at||move)return;if(slotDay[0]!==sel-1)fillSlot(0,sel-1);if(slotDay[2]!==sel+1)fillSlot(2,sel+1)},140);
   swapLabels(sel);hd.querySelector('.todaypill').classList.toggle('on',sel!==TODAY)}
-function goTo(target,{v=0,from=0,weekSwipe=false}={}){if(target===sel||target<0||target>=N){settleBack(from,v);return}
-  beginMove(target,{weekSwipe});
+/* pages-v3: a new day tapped while the pager is still moving retargets: the move in flight lands where it was going (or is dropped
+   if it was less than half way), and the ring glides on from where it is on screen to the new day (no jump back) */
+function dropMove(){const m=move;if(!m)return;move=null;ptrack.style.transform='translate3d(0,0,0)';below.style.transform='';strack.style.transform='translate3d(0,0,0)';setPagerH(hOf(1));placeCap(sel,0);swapLabels(sel)}
+function goTo(target,{v=0,from=0,weekSwipe=false}={}){
+  let capD=0;if(move&&anim){const c0=capEl().getBoundingClientRect().left;cancelAnimationFrame(anim);anim=null;if(move.target===target&&!weekSwipe){spring(move.t||0,1,0,stepMove,endMove);return}
+    if((move.t||0)>.5)endMove();else dropMove();capD=c0-capEl().getBoundingClientRect().left}
+  if(target===sel||target<0||target>=N){if(capD){placeCap(sel,0)}settleBack(from,v);return}
+  beginMove(target,{weekSwipe});move.capD=weekSwipe?0:capD;
   if(weekSwipe){const dw=move.w1-move.w0;spring(from,1,v,t=>{stepMove(t);strack.style.transform=`translate3d(${-dw*W*t}px,0,0)`},endMove)}
   else spring(from,1,v,stepMove,endMove)}
 function settleBack(from,v){if(!move){spring(from,0,v,t=>{ptrack.style.transform=`translate3d(${t*W}px,0,0)`});return}
@@ -2722,11 +2961,15 @@ function settleBack(from,v){if(!move){spring(from,0,v,t=>{ptrack.style.transform
 
 /* ---------- gestures ---------- */
 let G0=null,dragged=0;
-function onDown(e,zone){if(anim&&move){return}if(e.button>0)return;G0={zone,x:e.clientX,y:e.clientY,t:performance.now(),lock:null,pts:[[e.clientX,performance.now()]],id:e.pointerId,el:e.currentTarget}}
+function onDown(e,zone){if(e.button>0)return;
+  /* pages-v3: a finger on the day pager while it moves catches it where it is (the strip ignores it; a tap there retargets) */
+  let catchT=null;if(anim&&move){if(zone!=='pager'||move.weekSwipe)return;cancelAnimationFrame(anim);anim=null;catchT=move.t||0}
+  G0={zone,x:e.clientX,y:e.clientY,t:performance.now(),lock:null,pts:[[e.clientX,performance.now()]],id:e.pointerId,el:e.currentTarget,catchT}}
 function onMove(e){if(!G0||e.pointerId!==G0.id)return;const dx=e.clientX-G0.x,dy=e.clientY-G0.y;
   if(!G0.lock){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.15){G0.lock='x';try{G0.el.setPointerCapture(e.pointerId)}catch{}cancelAnimationFrame(anim)}else if(Math.abs(dy)>8){G0.lock='y';G0=null;return}else return}
   e.preventDefault();G0.pts.push([e.clientX,performance.now()]);if(G0.pts.length>6)G0.pts.shift();dragged=performance.now();
   const f=dx/W;
+  if(G0.zone==='pager'&&G0.catchT!=null&&move){stepMove(Math.max(0,Math.min(1,G0.catchT-move.dir*f)));return}
   if(G0.zone==='pager'){const target=sel+(f<0?1:-1),edge=target<0||target>=N;
     if(!move||move.target!==target){if(move){/* direction flipped mid-drag */ptrack.style.transform='';move=null}if(!edge)beginMove(target)}
     if(edge){ptrack.style.transform=`translate3d(${dx*.32}px,0,0)`;return}
@@ -2734,12 +2977,15 @@ function onMove(e){if(!G0||e.pointerId!==G0.id)return;const dx=e.clientX-G0.x,dy
   else {const w=shownWeek,tw=w+(f<0?1:-1),edge=tw<0||tw>2;const eff=edge?dx*.38:dx;
     strack.style.transform=`translate3d(${eff}px,0,0)`;G0.wedge=edge}}
 function vel(g){const p=g.pts;if(p.length<2)return 0;const a=p[0],b=p[p.length-1];return (b[0]-a[0])/Math.max(16,b[1]-a[1])}   /* px per ms */
-function onUp(e){if(!G0||e.pointerId!==G0.id)return;const g0=G0;G0=null;if(g0.lock!=='x')return;
+function onUp(e){if(!G0||e.pointerId!==G0.id)return;const g0=G0;G0=null;
+  if(g0.catchT!=null&&move){/* a caught move: it goes on, or back, by where it is and the finger's speed (t per s) */const t=move.t||0,vt=g0.lock==='x'?-move.dir*vel(g0)*1000/W:0;
+    if(vt>1.2||(t>.5&&vt>-1.2))spring(t,1,vt,stepMove,endMove);else spring(t,0,vt,stepMove,()=>{dropMove()});return}
+  if(g0.lock!=='x')return;
   const dx=e.clientX-g0.x,f=dx/W,v=vel(g0),flick=Math.abs(v)>.35&&Math.sign(v)===Math.sign(dx);
   if(g0.zone==='pager'){const target=sel+(f<0?1:-1);
     if(target<0||target>=N||!move){spring(dx*.32/W,0,0,t=>{ptrack.style.transform=`translate3d(${t*W}px,0,0)`});return}
     const t=Math.abs(f),vt=-Math.sign(dx)*v*1000/W*move.dir*-1;
-    if(t>.35||flick)spring(t,1,Math.abs(v)*1000/W,stepMove,endMove);else spring(t,0,0,stepMove,()=>{setPagerH(hOf(1));below.style.transform='';ptrack.style.transform='';move=null})}
+    if(t>.35||flick)spring(t,1,Math.abs(v)*1000/W,stepMove,endMove);else spring(t,0,-move.dir*v*1000/W,stepMove,()=>{setPagerH(hOf(1));below.style.transform='';ptrack.style.transform='';move=null})}
   else {const tw=shownWeek+(f<0?1:-1);
     if(tw<0||tw>2||!(Math.abs(f)>.3||flick)){const x0=g0.wedge?dx*.38:dx;spring(x0,0,v*1000,x=>{strack.style.transform=`translate3d(${x}px,0,0)`});return}
     let target=sel+(tw-shownWeek)*7;target=Math.max(0,Math.min(N-1,target));
@@ -2756,11 +3002,34 @@ pager.addEventListener('touchmove',e=>{if(G0&&G0.lock==='x')e.preventDefault()},
    A route nobody has registered opens a labelled placeholder page, so the hooks can be tried before the pages are merged in.
    ctx: {dv, scn, unit, TODAY, dayAt(i), open, close, replace, rerender, toast, home:{…}}.
    Stills: ?open=workout,liftsheet&args=[{"day":10},{"day":10,"k":0}]  (&pscroll=120 scrolls the top layer). */
-const ROUTES=window.BRUUT_ROUTES||{},stack=[];let lanim=null;
+const ROUTES=window.BRUUT_ROUTES||{},stack=[];const MO=window.MOTION;
 const UNIT=q.get('unit')==='kg'?'kg':'lb';
-function lspring(from,to,onStep,onDone,{k=460,z=1}={}){cancelAnimationFrame(lanim);let x=from,v=0,last=performance.now();const c=2*Math.sqrt(k)*z;
-  const step=now=>{const dt=Math.min(.032,(now-last)/1000);last=now;for(let s=0;s<4;s++){const a=-k*(x-to)-c*v;v+=a*dt/4;x+=v*dt/4}
-    onStep(x);if(Math.abs(x-to)<.004&&Math.abs(v)<.08){onStep(to);lanim=null;onDone&&onDone();return}lanim=requestAnimationFrame(step)};lanim=requestAnimationFrame(step)}
+/* pages-v3 · every layer moves on its own spring (MOTION.Spring, src/motion.js): a page on `page` (x, 0 = open, W = gone), a sheet on
+   `sheet` (y, 0 = up, its height = gone), an overlay on `settle` (p, 1 = shown); under Reduce Motion each fades on `settle` instead.
+   A spring always starts from where the layer is on screen and how fast it is moving, so a push can be swiped back, a rising sheet
+   pulled down, and a back tap during a push reverses it; nothing waits for an animation to end, and taps are never blocked. */
+/* a zoom layer (Start → the workout) grows out of a source rect and shrinks back into one: p 0 = the rect, 1 = the full screen.
+   For its first frames it wears the source's colour (the skin), so the key seems to become the page. */
+function zoomRect(e){const R=scr.getBoundingClientRect(),r=e.getBoundingClientRect(),cs=getComputedStyle(e);return {l:r.left-R.left,t:r.top-R.top,r:R.right-r.right,b:R.bottom-r.bottom,rad:parseFloat(cs.borderTopLeftRadius)||20,bg:cs.backgroundColor}}
+function zoomApply(L,p){const z=L.zr,el=L.el,q=Math.max(0,Math.min(1,p)),k=1-q,rad=z.rad*k+(dv.real?0:44)*q;
+  el.style.clipPath=q>=.999?'':`inset(${(z.t*k).toFixed(2)}px ${(z.r*k).toFixed(2)}px ${(z.b*k).toFixed(2)}px ${(z.l*k).toFixed(2)}px round ${rad.toFixed(2)}px)`;
+  /* growing out of a key (or shrinking back into it) it wears the key's colour; shrinking onto a card it fades instead, so the card
+     it lands on is already visible underneath */
+  if(L.skin){L.skin.style.background=z.bg;L.skin.style.opacity=L.fadeOut?'0':Math.max(0,1-q/.45).toFixed(3)}
+  /* shrinking back into Start, it also fades over its last 30 %, so the real key (with its label) is what remains */
+  el.style.opacity=L.fadeOut?Math.min(1,q/.5).toFixed(3):L.closing?Math.min(1,q/.3).toFixed(3):'';
+  const col=el.querySelector('[data-pgcol]');if(col)col.style.opacity=Math.max(0,Math.min(1,(q-.2)/.5)).toFixed(3)}
+function layerSpring(L){if(L.sp)return L.sp;const el=()=>L.el;
+  if(L.R&&L.R.enter==='zoom'&&L.zr&&!MO.rm()){if(!L.skin){L.skin=document.createElement('div');L.skin.style.cssText='position:absolute;inset:0;z-index:60;pointer-events:none';L.el.appendChild(L.skin)}
+    return L.sp=new MO.Spring(0,p=>zoomApply(L,p),{eps:.002})}
+  if((MO.rm()||(L.R&&L.R.enter==='fade'))&&L.kind!=='overlay')return L.sp=new MO.Spring(1,p=>{el().style.opacity=p<.999?p.toFixed(3):'';if(L.scrim)L.scrim.style.opacity=Math.max(0,Math.min(1,p))},{eps:.004});
+  /* a sheet pulled above its top shows its own surface below it (a skirt that moves with it), never the page behind */
+  if(L.kind==='sheet')return L.sp=new MO.Spring(0,y=>{const h=L.h||1,yy=y<0?MO.rubber(y,h):y;el().style.transform=Math.abs(yy)>.01?`translate3d(0,${yy.toFixed(2)}px,0)`:'';L.scrim.style.opacity=Math.max(0,Math.min(1,1-y/h)).toFixed(3);
+    if(yy<0&&!L.skirt){L.skirt=document.createElement('div');L.skirt.style.cssText=`position:absolute;left:0;right:0;bottom:-80px;height:80px;background:${getComputedStyle(el()).backgroundColor};z-index:${el().style.zIndex||32};pointer-events:none`;scr.appendChild(L.skirt)}
+    if(L.skirt){L.skirt.style.transform=`translate3d(0,${Math.min(0,yy).toFixed(2)}px,0)`;if(yy>=0){L.skirt.remove();L.skirt=null}}});
+  if(L.kind==='overlay')return L.sp=new MO.Spring(1,p=>{el().style.opacity=p<.999?Math.max(0,p).toFixed(3):'';L.scrim.style.opacity=Math.max(0,Math.min(1,p)).toFixed(3);el().style.transform=p<.999?`scale(${(.96+.04*p).toFixed(4)})`:''},{eps:.004});
+  return L.sp=new MO.Spring(0,x=>{el().style.transform=x>.5?`translate3d(${x.toFixed(2)}px,0,0)`:'';const u=L.u;if(!u)return;
+    if(x>.01){u.style.transform=`translate3d(${(-W*.24*(1-x/W)).toFixed(2)}px,0,0)`;u.style.opacity=(.55+.45*x/W).toFixed(3)}else{u.style.transform='';u.style.opacity=''}})}
 const under=L=>{const i=stack.indexOf(L);for(let j=i-1;j>=0;j--)if(stack[j].kind==='page')return stack[j].el;return scroller};
 const STUB={steps:['Steps','B'],water:['Water','B'],bodyweight:['Body weight','B'],volume:['Volume','C'],week:['This week','C'],lift:['Lift','C'],history:['History','C']};
 function stubPage(name,args){const s=STUB[name]||[name,'?'],m=UI.M(dv);
@@ -2781,27 +3050,39 @@ function foldPage(L){const el=L.el,fade=el.querySelector('[data-pgfade]'),col=el
   for(let d=1;d<=16;d++){if(!rs.some(r=>cutBy(r.top>=ct-1?{top:r.top+d,bottom:r.bottom+d}:r,b0,b1))){card.style.marginTop=(parseFloat(getComputedStyle(card).marginTop)+d)+'px';L.fold=d;return}}}
 function wire(L){if(L.kind==='sheet')snapSheet(L);else if(L.kind==='page')foldPage(L);const sc=L.el.querySelector('[data-pgscroll]');if(sc)sc.addEventListener('scroll',()=>L.el.classList.toggle('scrolled',sc.scrollTop>4),{passive:true});
   if(L.R&&L.R.mount)L.R.mount(L.el,ctx,L.args,L)}
-function open(name,args={},{anim=!still,closeFirst=false}={}){if(closeFirst&&stack.length){closeTop({anim:false})}
+let zoomFrom=null;
+function open(name,args={},{anim=!still,closeFirst=false,from=null}={}){if(from)zoomFrom=zoomRect(from);if(closeFirst&&stack.length){closeTop({anim:false})}
+  /* a double tap does not push the same layer twice while it is still arriving */
+  {const T=stack[stack.length-1];if(anim&&T&&T.name===name&&!T.closing&&performance.now()-(T.t0||0)<350&&JSON.stringify(T.args||{})===JSON.stringify(args||{}))return T}
   /* merged: a route may hand the request to another (A's workout page sends a finished day to C's workout record) */
   {const R0=ROUTES[name];const r=R0&&R0.redirect&&R0.redirect(args||{},ctx);if(r){name=r[0];args=r[1]}}
-  const R=ROUTES[name],kind=R?R.kind:'page',el=build(name,args),L={name,args,el,kind,R};const depth=stack.length;
+  const R=ROUTES[name],kind=R?R.kind:'page',el=build(name,args),L={name,args,el,kind,R};const depth=stack.length;if(R&&R.enter==='zoom'&&zoomFrom)L.zr=zoomFrom;zoomFrom=null;
   if(kind!=='page'){const sc=document.createElement('div');sc.className='scrim';sc.style.zIndex=30+depth*4;if(kind==='overlay')sc.style.cssText+=';-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:rgba(4,6,8,.55)';scr.appendChild(sc);L.scrim=sc;el.style.zIndex=32+depth*4;sc.addEventListener('click',()=>{if(stack[stack.length-1]===L)closeTop()})}
   else {/* a page that keeps the tab bar sits under it, unless a covering page is already open below it */const covered=stack.some(x=>x.kind==='page'&&!x.el.classList.contains('keepnav'));if(covered)el.classList.remove('keepnav');el.style.zIndex=(el.classList.contains('keepnav')?18:26)+depth}
   scr.appendChild(el);stack.push(L);syncOpen();wire(L);hideToast();
+  if(kind==='page')L.u=under(L);if(kind==='sheet')L.h=el.getBoundingClientRect().height;
   if(!anim){if(L.scrim)L.scrim.style.opacity=1;return L}
-  /* pages-v2: the first blocks rise in a short stagger (src/motion.js); under Reduce Motion pages and sheets cross-fade instead of moving */
-  const M=window.MOTION;if(M&&kind!=='overlay')M.rise(el);
-  if(M&&M.rm()&&kind!=='overlay'){el.style.opacity=0;lspring(1,0,t=>{el.style.opacity=1-t;if(L.scrim)L.scrim.style.opacity=1-t},()=>{el.style.opacity=''},{k:620});return L}
-  if(kind==='sheet'){const h=el.getBoundingClientRect().height;el.style.transform=`translate3d(0,${h}px,0)`;lspring(1,0,t=>{el.style.transform=`translate3d(0,${Math.max(0,h*t)}px,0)`;L.scrim.style.opacity=Math.min(1,1-t)},()=>{el.style.transform=''})}
-  else if(kind==='overlay'){el.style.opacity=0;lspring(1,0,t=>{el.style.opacity=1-t;L.scrim.style.opacity=1-t;el.style.transform=`scale(${1-.04*t})`},()=>{el.style.transform=''},{k:520})}
-  else {const u=under(L);el.style.transform=`translate3d(${W}px,0,0)`;lspring(1,0,t=>{el.style.transform=`translate3d(${W*t}px,0,0)`;u.style.transform=`translate3d(${-W*.24*(1-t)}px,0,0)`;u.style.opacity=.55+.45*t},()=>{el.style.transform='';u.style.transform='';u.style.opacity=''})}
+  L.t0=performance.now();
+  /* the first blocks follow the layer in (a sheet's rise 8 pt, a page's come in 12 pt from the right), 24 ms apart */
+  if(kind!=='overlay')MO.rise(el,{dir:kind==='page'?'left':'up'});
+  /* a page's charts draw in once, as it arrives */
+  if(kind==='page'&&!L.R?.noDraw)setTimeout(()=>{if(L.el.isConnected&&!L.closing)MO.drawCharts(L.el)},150);
+  const sp=layerSpring(L);
+  if((MO.rm()||(R&&R.enter==='fade'))&&kind!=='overlay'){sp.set(0);sp.to(1,'settle');return L}
+  if(L.zr){sp.set(0);sp.to(1,'page');return L}
+  if(kind==='sheet'){sp.set(L.h);sp.to(0,'sheet')}else if(kind==='overlay'){sp.set(0);sp.to(1,'settle')}else{sp.set(W);sp.to(0,'page')}
   return L}
-function closeTop({anim=!still,from=0}={}){const L=stack.pop();if(!L)return;syncOpen();const el=L.el,done=()=>{el.remove();if(L.scrim)L.scrim.remove();if(L.onClosed)L.onClosed();const T=stack[stack.length-1];if(T&&T.R&&T.R.onTop)T.R.onTop(T.el,ctx,T.args,T);else if(!T&&ctx.home.onHome)ctx.home.onHome()};
+function closeTop({anim=!still,v=0}={}){const L=stack.pop();if(!L)return;syncOpen();L.closing=true;const el=L.el,done=()=>{if(L.sp)L.sp.stop();if(L.u){L.u.style.transform='';L.u.style.opacity=''}el.remove();if(L.scrim)L.scrim.remove();if(L.onClosed)L.onClosed();const T=stack[stack.length-1];if(T&&T.R&&T.R.onTop)T.R.onTop(T.el,ctx,T.args,T);else if(!T&&ctx.home.onHome)ctx.home.onHome()};
   if(!anim){done();return}
-  if(window.MOTION&&MOTION.rm()&&L.kind!=='overlay'){lspring(0,1,t=>{el.style.opacity=1-t;if(L.scrim)L.scrim.style.opacity=1-t},done,{k:620});return}
-  if(L.kind==='sheet'){const h=el.getBoundingClientRect().height;lspring(from,1,t=>{el.style.transform=`translate3d(0,${Math.max(0,h*t)}px,0)`;L.scrim.style.opacity=Math.max(0,1-t)},done,{k:420})}
-  else if(L.kind==='overlay'){lspring(0,1,t=>{el.style.opacity=1-t;L.scrim.style.opacity=1-t},done,{k:620})}
-  else {stack.push(L);const u=under(L);stack.pop();lspring(from,1,t=>{el.style.transform=`translate3d(${W*t}px,0,0)`;u.style.transform=`translate3d(${-W*.24*(1-t)}px,0,0)`;u.style.opacity=.55+.45*t},()=>{u.style.transform='';u.style.opacity='';done()},{k:420})}}
+  /* a leaving layer never takes a tap: what is under it is live at once */
+  el.style.pointerEvents='none';if(L.scrim)L.scrim.style.pointerEvents='none';
+  const sp=layerSpring(L);if(L.kind==='sheet'&&!L.h)L.h=el.getBoundingClientRect().height;
+  if((MO.rm()||(L.R&&L.R.enter==='fade'))&&L.kind!=='overlay'){sp.to(0,'settle',{onDone:done});return}
+  /* the layer leaves from wherever it is, with the speed it has (a flick's, or a push's that is being reversed) */
+  /* leaving, a layer is done when less than 2 pt of it would still show (at the screen's edge, under the home indicator) */
+  if(sp.eps>=.4)sp.eps=2;   /* only the springs measured in points; opacity and zoom springs run 0…1 */
+  if(L.zr){if(L.zoomTo){const z=zoomRect(L.zoomTo);Object.assign(L.zr,z)}if(L.skin)L.el.appendChild(L.skin);sp.to(0,'page',{onDone:done});return}
+  if(L.kind==='sheet')sp.to(L.h,'sheet',{v:v||sp.v,onDone:done});else if(L.kind==='overlay')sp.to(0,'settle',{onDone:done});else sp.to(W,'page',{v:v||sp.v,onDone:done})}
 function closeAll(){while(stack.length)closeTop({anim:false})}
 /* the Home tab: every sheet and every page but the lowest go at once; the lowest page slides back over Home */
 function home(){if(!stack.length)return;while(stack.length>1)closeTop({anim:false});const L=stack[0];if(L.kind==='page')closeTop();else closeTop({anim:false})}
@@ -2812,16 +3093,28 @@ function replace(name,args,L=stack[stack.length-1]){if(!L)return;const sc0=L.el.
   Object.assign(L,{name,args,el,R:ROUTES[name]});wire(L);const sc=el.querySelector('[data-pgscroll],[data-shscroll]');if(sc)sc.scrollTop=top;if(top>4)el.classList.add('scrolled')}
 function rerender(){renderAll();stack.forEach(L=>replace(L.name,L.args,L))}
 /* gestures: a swipe from the left edge pops a page; a pull on a sheet's head dismisses it */
-scr.addEventListener('pointerdown',e=>{const L=stack[stack.length-1];if(!L||lanim)return;const r=scr.getBoundingClientRect(),x=e.clientX-r.left;
-  if(L.kind==='page'&&x<26){const u=under(L),x0=e.clientX;let dx=0;const mv=ev=>{dx=Math.max(0,ev.clientX-x0);if(dx>6){dragged=performance.now();L.el.style.transform=`translate3d(${dx}px,0,0)`;const t=dx/W;u.style.transform=`translate3d(${-W*.24*(1-t)}px,0,0)`;u.style.opacity=.55+.45*t}};
-    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(dx>W*.3)closeTop({from:dx/W});else if(dx>0)lspring(dx/W,0,t=>{L.el.style.transform=`translate3d(${W*t}px,0,0)`;u.style.transform=`translate3d(${-W*.24*(1-t)}px,0,0)`},()=>{L.el.style.transform='';u.style.transform='';u.style.opacity=''})};
-    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
-  else if(L.kind==='sheet'&&e.target.closest('[data-grab],[data-shhead],[data-blk="shead"]')&&(t=>!t||t.matches('[data-grab]'))(e.target.closest('[data-tap],[data-act]'))){const y0=e.clientY,h=L.el.getBoundingClientRect().height;let dy=0;
-    const mv=ev=>{dy=Math.max(0,ev.clientY-y0);if(dy>4){dragged=performance.now();L.el.style.transform=`translate3d(0,${dy}px,0)`;L.scrim.style.opacity=1-dy/h}};
-    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(dy>h*.22)closeTop({from:dy/h});else if(dy>0)lspring(dy/h,0,t=>{L.el.style.transform=`translate3d(0,${h*t}px,0)`;L.scrim.style.opacity=1-t},()=>{L.el.style.transform=''})};
-    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}});
+/* pages-v3: the layer is caught where it is (mid-push, mid-rise) and follows the finger 1:1 from there; on lift, the finger's speed
+   decides (a flick commits even a short pull) and is handed to the spring, so there is no seam between the drag and the motion.
+   A sheet pulled up past its top resists (rubber band) instead of stopping dead. */
+scr.addEventListener('pointerdown',e=>{const L=stack[stack.length-1];if(!L||L.closing||MO.rm())return;const r=scr.getBoundingClientRect(),x=e.clientX-r.left;
+  const drag=(axis,onUp)=>{const sp=layerSpring(L),was=sp.running;sp.stop();const c0=axis==='x'?e.clientX:e.clientY,p0=sp.x,pts=[[c0,performance.now()]];let moved=false;
+    const mv=ev=>{const c=axis==='x'?ev.clientX:ev.clientY,d=c-c0;if(!moved&&Math.abs(d)<(axis==='x'?6:4))return;moved=true;dragged=performance.now();pts.push([c,performance.now()]);if(pts.length>8)pts.shift();
+      const nx=axis==='x'?Math.max(0,p0+d):p0+d;sp.x=nx;sp.v=0;sp.apply(nx,0)};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+      if(!moved){if(was)onUp(0,true);return}onUp(MO.velocity(pts),false)};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)};
+  if(L.kind==='page'&&x<26&&!L.zr&&!(L.R&&L.R.enter))drag('x',(v,resume)=>{const sp=L.sp;if(resume){sp.to(0,'page');return}if(v>400||(sp.x>W*.3&&v>-150))closeTop({v});else sp.to(0,'page',{v})});
+  else if(L.kind==='sheet'&&e.target.closest('[data-grab],[data-shhead],[data-blk="shead"]')&&(t=>!t||t.matches('[data-grab]'))(e.target.closest('[data-tap],[data-act]'))){if(!L.h)L.h=L.el.getBoundingClientRect().height;
+    drag('y',(v,resume)=>{const sp=L.sp;if(resume){sp.to(0,'sheet');return}if(v>600||(sp.x>L.h*.25&&v>-150))closeTop({v});else sp.to(0,'sheet',{v:sp.x<0?0:v})})}});
+/* under Reduce Motion nothing follows the finger: the same swipe or pull, once it is long enough, closes the layer with a fade */
+scr.addEventListener('pointerdown',e=>{const L=stack[stack.length-1];if(!L||L.closing||!MO.rm())return;const r=scr.getBoundingClientRect(),x=e.clientX-r.left;
+  const isPage=L.kind==='page'&&x<26,isSheet=L.kind==='sheet'&&!!e.target.closest('[data-grab],[data-shhead],[data-blk="shead"]');if(!isPage&&!isSheet)return;
+  const c0=isPage?e.clientX:e.clientY;let d=0;const mv=ev=>{d=(isPage?ev.clientX:ev.clientY)-c0;if(Math.abs(d)>6)dragged=performance.now()};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(d>(isPage?W*.25:80))closeTop()};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 /* taps inside a layer: back / close / open are generic, the rest belong to the route (on:{…}) */
-function layerTap(e){const L=stack[stack.length-1];if(!L)return false;if(e.target.closest('[data-nav] [data-tap="navhome"]')){home();return true}if(!L.el.contains(e.target))return true;
+function layerTap(e){const L=stack[stack.length-1];if(!L)return false;if(e.target.closest('[data-nav] [data-tap="navhome"]')){home();navTo('home');return true}
+  {const o=e.target.closest('[data-nav] [data-tap="navother"]');if(o){tabTap(o.dataset.tabK);return true}}if(!L.el.contains(e.target))return true;
   /* merged: B's and C's layers read their own taps (data-tap="p:…", data-act="…") */
   if(L.R&&L.R.click){L.R.click(e,ctx,L.args,L);return true}if(L.kind==='overlay'&&!e.target.closest('[data-menucard]')){closeTop();return true}const t=e.target.closest('[data-tap]');if(!t||!t.dataset.tap)return true;const k=t.dataset.tap;
   if(k==='back'||k==='close'){closeTop();return true}
@@ -2832,11 +3125,17 @@ const TILEROUTE={steps:['steps',{}],water:['water',{}],bodyweight:['bodyweight',
 window.BRUUT={open,close:closeTop,closeAll,home,replace,rerender,routes:ROUTES,ctx,stack,TILEROUTE,get top(){return stack[stack.length-1]||null}};
 
 /* ---------- taps ---------- */
-scr.addEventListener('click',e=>{if(performance.now()-dragged<250)return;if(lanim&&stack.length)return;if(stack.length){layerTap(e);return}const t=e.target.closest('[data-tap]');if(!t)return;const k=t.dataset.tap;
-  if(k==='day'||k==='cell'){if(t.dataset.day==='')return;const i=+t.dataset.day;if(k==='cell')scroller.scrollTo({top:0,behavior:'smooth'});if(i!==sel)goTo(i);press(t)}
+scr.addEventListener('click',e=>{if(performance.now()-dragged<250)return;
+  /* pages-v3: a back key tapped while its page is still sliding in moved under the finger; the tap counts where the finger went down */
+  if(stack.length&&lastDown.el&&performance.now()-lastDown.t<600){const bk=lastDown.el.closest&&lastDown.el.closest('[data-tap="back"],[data-tap="p:back"]');const T=stack[stack.length-1];
+    if(bk&&T.el.contains(bk)&&!e.target.closest('[data-tap="back"],[data-tap="p:back"]')){closeTop();return}}
+  if(stack.length){layerTap(e);return}const t=e.target.closest('[data-tap]');if(!t)return;const k=t.dataset.tap;
+  if(k==='day'||k==='cell'){if(t.dataset.day==='')return;const i=+t.dataset.day;if(k==='cell')scroller.scrollTo({top:0,behavior:'smooth'});if(i!==sel||move)goTo(i)}
+  else if(k==='navother')tabTap(t.dataset.tabK);
   else if(k==='today'||k==='navhome'){if(k==='navhome')scroller.scrollTo({top:0,behavior:'smooth'});if(sel!==TODAY)goTo(TODAY)}
   else if(k==='water'){addWater(t)}
-  else if(k==='start')toast('Start opens the logger',`<span style="color:${C.g2}">not in this prototype</span>`);
+  else if(k==='start'){if(dayAt(sel).today&&dayAt(sel).st==='plan'){ctx.home.sets=[];MO.haptic('impact.medium','start');const L=open('session',{day:sel},{from:t});if(L)L.zoomTo=t}
+    else toast('Start opens the logger',`<span style="color:${C.g2}">not in this prototype</span>`)}
   else if(k==='why')open('why',{day:sel});
   else if(k==='key'){const kk=t.dataset.key;if(kk==='view')open('workout',{day:sel});else if(kk==='log')open('log',{day:sel});else if(kk==='move')open('move',{day:sel});else if(kk==='edit')open('edithome',{});else toast('Pick a workout for today','')}
   else if(k==='tile'){const r=TILEROUTE[t.dataset.tile];if(r)open(r[0],r[1])}
@@ -2852,7 +3151,9 @@ scr.addEventListener('pointerdown',e=>{if(stack.length)return;const t=e.target.c
   const cancel=ev=>{if(ev.type==='pointermove'&&Math.hypot(ev.clientX-x0,ev.clientY-y0)<8)return;clearTimeout(lpT);removeEventListener('pointermove',cancel);removeEventListener('pointerup',cancel);removeEventListener('pointercancel',cancel)};
   addEventListener('pointermove',cancel);addEventListener('pointerup',cancel);addEventListener('pointercancel',cancel)});
 scroller.addEventListener('scroll',()=>clearTimeout(lpT),{passive:true});
-function press(el){el.animate([{transform:'scale(1)'},{transform:'scale(.94)'},{transform:'scale(1)'}],{duration:180,easing:'ease-out'})}
+/* pages-v3: keys and tiles follow the finger down and back up (MOTION press, installed once on the screen); press(el) is the same
+   press for a code path without a finger, and does nothing to a key the finger already pressed */
+const press=el=>MO.press(el);MO.installPress(scr);if(MO.rm())scr.classList.add('rmotion');
 
 /* ---------- water: one tap, then a toast with Undo that gathers repeated taps ---------- */
 let pend=0,toastT=null;
@@ -2875,8 +3176,81 @@ function toast(a,b,undo){toastEl.innerHTML=`<span>${a}</span>${b?`<span data-und
   const u=toastEl.querySelector('[data-undo]');if(u&&undo)u.onclick=ev=>{ev.stopPropagation();undo()};clearTimeout(toastT);toastT=setTimeout(hideToast,undo?4000:2200)}
 function hideToast(){toastEl.classList.remove('on');pend=0}
 
+/* ---------- pages-v3 · the tab bar's pill ----------
+   The red pill slides to the tapped tab and grows to show its name while the tab it left shrinks to its icon (settle spring; the
+   pill is one shape that moves, so the eye follows it). Train, Progress and Health are not in this prototype: each shows a short
+   placeholder that cross-fades in under the bar; Home slides the pill back. */
+const NAVL={home:'Home',train:'Train',prog:'Progress',health:'Health'};let tab='home';
+function navTo(k){const nav=scr.querySelector('[data-nav]');if(!nav||k===tab)return;const items=[...nav.querySelectorAll('[data-tab-k]')],old=items.find(e=>e.dataset.tabK===tab),nu=items.find(e=>e.dataset.tabK===k);if(!old||!nu)return;
+  const NR=nav.getBoundingClientRect(),r0=old.getBoundingClientRect(),before=new Map(items.map(e=>[e,e.getBoundingClientRect().left])),pillCss=old.getAttribute('style'),idleCss=nu.getAttribute('style');
+  const icon=e=>e.querySelector('svg').outerHTML;
+  /* swap the two items' looks (sizes change at once), then play every item from where it was */
+  const oi=icon(old),ni=icon(nu);old.setAttribute('style',idleCss);old.innerHTML=oi;old.style.setProperty('--cut','#1B2229');
+  nu.setAttribute('style',pillCss);nu.innerHTML=`${ni}<span data-navl>${NAVL[k]}</span>`;nu.style.setProperty('--cut',C.red);tab=k;
+  if(still)return;const r1=nu.getBoundingClientRect();
+  items.forEach(e=>{const dx=before.get(e)-e.getBoundingClientRect().left;if(Math.abs(dx)>.5)MO.anim(e,[{transform:`translateX(${dx}px)`},{transform:'none'}],'settle')});
+  if(MO.rm()){MO.anim(nu,[{opacity:.4},{opacity:1}],'settle',{rmKf:[{opacity:.4},{opacity:1}]});return}
+  /* the pill itself travels: a stand-in moves from the old tab's box to the new one while the new tab's own fill waits */
+  const ghost=document.createElement('span');ghost.style.cssText=`position:absolute;top:${r0.top-NR.top}px;height:${r0.height}px;border-radius:${r0.height/2}px;background:${C.red};box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.12);z-index:0;pointer-events:none`;
+  const row=nav.lastElementChild;nav.insertBefore(ghost,row);row.style.position='relative';row.style.zIndex=1;nu.style.background='transparent';nu.style.boxShadow='none';
+  const sp=new MO.Spring(0,p=>{const l=(r0.left-NR.left)+((r1.left-NR.left)-(r0.left-NR.left))*p,w=r0.width+(r1.width-r0.width)*p;ghost.style.left=l.toFixed(2)+'px';ghost.style.width=w.toFixed(2)+'px'},{eps:.002});
+  sp.set(0);sp.to(1,'settle',{onDone:()=>{ghost.remove();nu.style.background=C.red;nu.style.boxShadow='inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.12)'}});
+  const lab=nu.querySelector('[data-navl]');if(lab)MO.anim(lab,[{opacity:0,transform:'translateX(-4px)'},{opacity:1,transform:'none'}],'settle',{delay:60})}
+UI.route('tab',{kind:'page',enter:'fade',noDraw:true,
+  render(c,{k='train'}={}){const m=UI.M(dv);return `<div class="pg keepnav" data-page="tab-${k}"><div class="pgscroll" data-pgscroll><div class="pgcol" data-pgcol style="padding:${m.hTop+12}px 0 0">
+    ${UI.TITLE(dv,{label:'Tab',title:NAVL[k]})}<div class="prop" data-blk="note" style="margin:12px ${m.G}px 0;font:500 15px/20px ${F};color:${C.g1}">${NAVL[k]} is not in this prototype. The pill slides here and back so its motion can be tried; Home is the tab this prototype draws.</div></div></div></div>`}});
+function tabTap(k){MO.haptic('selection','tab');if(k==='home'){navTo('home');return}const T=stack.find(x=>x.name==='tab');
+  if(T){replace('tab',{k},T);navTo(k);return}closeAll();open('tab',{k});navTo(k)}
+
 /* ---------- what the flows change on Home ---------- */
-Object.assign(ctx.home,{FLOW,goTo,
+/* pages-v3 · Finish: the workout shrinks back into the day's card, and Home shows what changed, in order (motion.md "finish"):
+   0 ms the layer starts to shrink into the card (fading as it lands) and the card's content changes to the done card ·
+   20 ms the week row's day turns over to emerald (a quarter turn out, a quarter turn in) · 220 ms the record's gold line draws in and its medal lands (the one
+   haptic of the sequence after Finish's success) · This week rolls 3 → 4 and its pip fills; Volume rolls and its bar grows. */
+/* prepare: everything heavy (Home's full redraw and fit) happens while the workout still covers Home, during Done's hold, so the
+   shrink and the sequence after it run on a free main thread; play: the motion */
+let FIN=null;
+function finish(day){finishPrepare(day);finishPlay()}
+function finishPrepare(day){if(FIN)return;const L=stack[stack.length-1];
+  /* pages under the workout (the workout preview it was started from) go at once, so the workout shrinks straight onto Home */
+  for(const x of stack.slice(0,-1)){x.closing=true;if(x.sp)x.sp.stop();x.el.remove();if(x.scrim)x.scrim.remove()}stack.splice(0,stack.length-1);syncOpen();scroller.style.transform='';scroller.style.opacity='';if(L)L.u=null;
+  const card=slots[1].querySelector('[data-tile=workout]');
+  const oldTile=strack.querySelector(`[data-tile-day="${day}"]`),clone=oldTile&&oldTile.cloneNode(true),
+    ow=below.querySelector('[data-tile=week]'),ov=below.querySelector('[data-tile=volume]'),wkTxt=ow&&MO.numEl(ow).textContent,volTxt=ov&&MO.numEl(ov).textContent,
+    pip=e=>{const p=e&&[...e.querySelectorAll('[data-viz] span span')].pop();return p?parseFloat(p.style.height)||0:0},oPip=pip(ow),
+    bar=e=>{const r=e&&[...e.querySelectorAll('svg rect')].filter(r=>r.getAttribute('fill')===C.t).pop();return r?+r.getAttribute('height'):0},oBar=bar(ov),
+    belowTop=below.getBoundingClientRect().top;
+  FLOW.finished={day};H.setOpt({finished:true});
+  const cardRect=card&&card.getBoundingClientRect();
+  renderAll();
+  FIN={day,L,cardRect,clone,wkTxt,volTxt,oPip,oBar,belowTop,pip,bar}}
+function finishPlay(){const F0=FIN;if(!F0)return;FIN=null;const {day,L,cardRect,clone,wkTxt,volTxt,oPip,oBar,belowTop,pip,bar}=F0;
+  /* the workout shrinks onto the card's place (the new card sits where the old one was) */
+  if(L&&L.name==='session'&&stack.includes(L)){L.zoomTo=slots[1].querySelector('[data-tile=workout]')||null;L.fadeOut=true;closeTop()}
+  const nt=strack.querySelector(`[data-tile-day="${day}"]`),nc=slots[1].querySelector('[data-tile=workout]'),nw=below.querySelector('[data-tile=week]'),nv=below.querySelector('[data-tile=volume]');
+  if(still)return;
+  /* the page under the card moves to its new place on the settle spring instead of jumping */
+  const dy=belowTop-below.getBoundingClientRect().top;if(Math.abs(dy)>.5)MO.anim(below,[{transform:`translateY(${dy}px)`},{transform:'none'}],'settle',{delay:0,fill:'both'});
+  /* the day turns over */
+  if(nt&&clone){const host=nt.parentElement;clone.style.cssText+=';position:absolute;left:0;top:0;pointer-events:none';host.appendChild(clone);
+    if(MO.rm()){clone.animate([{opacity:1},{opacity:0}],{duration:200,delay:20,fill:'both'}).finished.then(()=>clone.remove());nt.animate([{opacity:0},{opacity:1}],{duration:200,delay:20,fill:'backwards'})}
+    else{clone.animate([{transform:'perspective(160px) rotateY(0deg)'},{transform:'perspective(160px) rotateY(90deg)'}],{duration:140,delay:20,easing:'cubic-bezier(.4,0,1,1)',fill:'both'}).finished.then(()=>clone.remove());
+      MO.anim(nt,[{transform:'perspective(160px) rotateY(-90deg)'},{transform:'none'}],'settle',{delay:160,fill:'backwards'});
+      const dot=nt.querySelector('[data-recdot]');if(dot)MO.anim(dot,[{transform:'scale(0)'},{transform:'none'}],'confirm',{delay:360,fill:'backwards'})}}
+  /* the card's content becomes the done card */
+  if(nc){[...nc.children].forEach((c,i)=>{if(c.matches('[data-blk=record]'))return;MO.anim(c,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],'settle',{delay:i*24,rmKf:[{opacity:0},{opacity:1}]})});
+    const disc=nc.querySelector('[data-blk=title] span[style*="border-radius:50%"]');if(disc)MO.anim(disc,[{transform:'scale(.4)',opacity:0},{transform:'none',opacity:1}],'confirm',{delay:80,rmKf:[{opacity:0},{opacity:1}]});
+    const rec=nc.querySelector('[data-blk=record]');if(rec){const hair=rec.querySelector('[data-hair]'),medal=rec.children[1],txt=rec.children[2];
+      if(hair){hair.style.transformOrigin='left center';MO.anim(hair,[{transform:'scaleX(0)'},{transform:'none'}],'fill',{delay:220,rmKf:[{opacity:0},{opacity:1}]})}
+      if(medal)MO.anim(medal,[{transform:'scale(.3)',opacity:0},{transform:'none',opacity:1}],'confirm',{delay:260,rmKf:[{opacity:0},{opacity:1}]});
+      if(txt)MO.anim(txt,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],'settle',{delay:300,rmKf:[{opacity:0},{opacity:1}]});
+      setTimeout(()=>MO.haptic('impact.soft','record'),260)}}
+  /* This week and Volume tick up */
+  if(nw&&wkTxt!=null){MO.rollFrom(MO.numEl(nw),wkTxt,{delay:340});const p=[...nw.querySelectorAll('[data-viz] span span')].pop(),np=pip(nw);if(p&&np>0)MO.fill(p,{axis:'y',from:oPip/np,delay:340});
+    const cap=nw.querySelector('[data-tcap]');if(cap)MO.anim(cap,[{opacity:0},{opacity:1}],'settle',{delay:340,rmKf:[{opacity:0},{opacity:1}]})}
+  if(nv&&volTxt!=null){MO.rollFrom(MO.numEl(nv),volTxt,{delay:400});const r=[...nv.querySelectorAll('svg rect')].filter(r=>r.getAttribute('fill')===C.t).pop(),nb=bar(nv);
+    if(r&&nb>0){r.style.transformBox='fill-box';r.style.transformOrigin='center bottom';MO.anim(r,[{transform:`scaleY(${oBar/nb})`},{transform:'none'}],'fill',{delay:400,rmKf:[{opacity:.4},{opacity:1}]})}}}
+Object.assign(ctx.home,{FLOW,goTo,finish,finishPrepare,finishPlay,
   move(day){FLOW.moved=day;const n=dayAt(TODAY).name,o=dayAt(day);rerender();if(sel!==TODAY)goTo(TODAY);toast(`${n} is today · ${o.name} moved to ${o.DOW}`,'Undo',()=>{FLOW.moved=null;rerender();hideToast()})},
   log(day){FLOW.logged[day]=true;const d=dayAt(day);rerender();toast(`Logged for ${d.DOW}, ${d.date}`,'Undo',()=>{delete FLOW.logged[day];rerender();hideToast()})},
   swap(day,k,alt){const key=day+':'+k,was=dayAt(day).lifts[k].n;FLOW.swapped[key]=alt;rerender();toast(`${was} → ${alt.n} · today only`,'Undo',()=>{delete FLOW.swapped[key];rerender();hideToast()})},
@@ -2896,6 +3270,12 @@ const fin=()=>{
   if(scroller.scrollTop>0)scr.classList.add('scrolled');
   if(!still&&q.get('hint')!=='0'&&!sessionStorage.getItem('bruut-hint')){sessionStorage.setItem('bruut-hint','1');
     setTimeout(()=>strack.animate([{transform:'translateX(0)'},{transform:'translateX(-26px)'},{transform:'translateX(0)'}],{duration:900,easing:'cubic-bezier(.3,.7,.3,1)'}),700)}
+  /* pages-v3: the first frame of a chart-heavy page compiles new GPU programs (~90 ms on this desktop's D3D11, one time; a trace shows
+     it in RasterDecoder flush), which stalled the first push of Steps, Water and Volume. Draw each page once, almost invisibly, at boot. */
+  if(!still&&!q.get('open')&&q.get('warm')!=='0'){const keep=[];const rw=document.createElement('div');rw.style.cssText=`position:absolute;left:20px;top:200px;z-index:50;opacity:.011;pointer-events:none;font:700 54px/1 Unbounded`;rw.innerHTML=MO.rollMarkup('0123')+`<span style="display:inline-block;width:40px;height:40px;clip-path:inset(0 0 0 0 round 20px);background:${C.red}"></span><span style="display:inline-block;width:40px;height:40px;border-radius:50%;background:rgba(31,39,46,.78);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);scale:.97"></span><span style="display:inline-block;width:40px;height:40px;border-radius:50%;background:rgba(31,39,46,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);scale:.985;transform:translateX(3.3px)"></span>`;scr.appendChild(rw);keep.push({el:rw});for(const [r,a] of [['steps',{}],['water',{}],['volume',{}],['bodyweight',{}],['week',{}],['lift',{key:'bench'}],['history',{}],['workout',{day:TODAY}]]){const L=open(r,a,{anim:false});if(L){L.el.style.opacity='.011';L.el.style.pointerEvents='none';keep.push(L)}}
+    /* three frames, or 150 ms if frames are not coming (a hidden or throttled page), whichever is first */
+    let gone=false;const clear=()=>{if(gone)return;gone=true;for(const L of keep.reverse()){const i=stack.indexOf(L);if(i>=0)stack.splice(i,1);L.el.remove();if(L.scrim)L.scrim.remove()}syncOpen();scroller.style.transform='';scroller.style.opacity='';document.title='ready'};
+    requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(clear)));setTimeout(clear,150);return}
   document.title='ready'};
 /* the real viewport can change (rotation, Safari's toolbars, a Home Screen launch): rebuild for the new size */
 if(dv.real){const w0=innerWidth,h0=innerHeight;let rT=null;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{if(Math.abs(innerWidth-w0)>2||Math.abs(innerHeight-h0)>2)location.reload()},180)})}
@@ -2948,8 +3328,9 @@ function renderPage(pg,refit=false){const sc0=pg.el.querySelector('[data-pscroll
   /* pages-v2: the headline number rolls when it changes (src/motion.js) */const M=window.MOTION,n0=M&&M.numEl(pg.el.querySelector('[data-blk="hero"]')),old=n0?n0.textContent:null;
   if(refit||!pg.fx){pg.el.innerHTML=PG[pg.name](dv,S,{});pg.fx=fit(pg.el)}
   const html=PG[pg.name](dv,S,pg.fx),key=html.replace(/(id="|url\(#|href="#)[\w-]+/g,'$1');if(!refit&&key===pg.html)return;pg.html=key;pg.el.innerHTML=html;   /* the same page again (gradient ids aside): keep it, so a roll in progress finishes */
-  if(old!=null)M.rollFrom(M.numEl(pg.el.querySelector('[data-blk="hero"]')),old);const sc=pg.el.querySelector('[data-pscroll]');if(sc&&y)sc.scrollTop=y;pg.el.classList.toggle('scrolled',!!(sc&&sc.scrollTop>4))}
+  if(old!=null)M.rollFrom(M.numEl(pg.el.querySelector('[data-blk="hero"]')),old,{delay:rollDelay});const sc=pg.el.querySelector('[data-pscroll]');if(sc&&y)sc.scrollTop=y;pg.el.classList.toggle('scrolled',!!(sc&&sc.scrollTop>4))}
 /* B's layers in the one stack */
+let rollDelay=0;
 const bPages=()=>BRUUT().stack.filter(L=>L.bpg).map(L=>L.bpg);
 const topPage=()=>{const s=BRUUT().stack;for(let i=s.length-1;i>=0;i--)if(s[i].bpg)return s[i].bpg;return null};
 const sheetL=()=>{const t=BRUUT().top;return t&&t.name==='b-sheet'?t:null};
@@ -2981,7 +3362,7 @@ const changed=()=>{renderAllPages();renderSheet();syncHome()};
 /* ---------- water ---------- */
 let pendW=[],pendT=null;
 function addWater(ml,{btn=null}={}){const w=S.water;ml=ml||w.glassMl;const e={id:'d'+Date.now()+Math.floor(Math.random()*99),k:S.today,min:S.nowMin,ml};w.entries.push(e);pendW.push(e.id);changed();
-  if(btn&&btn.isConnected)P.press(btn);
+  if(btn&&btn.isConnected)P.press(btn);if(window.MOTION)MOTION.haptic('impact.light','water');
   const t=topPage(),EASE='cubic-bezier(.2,.9,.3,1)';if(t&&t.name==='water'){const i=Math.min(K.waterFacts(S).n-1,Math.ceil(K.waterFacts(S).glasses-1e-6)-1),gf=t.el.querySelector(`[data-glass="${i}"] [data-gfill]`);if(gf&&!still)MOTION.fill(gf,{axis:'y'})}   /* pages-v2: the glass fills from its foot; the headline rolls (renderPage) */
   else {const tile=P.slots[1].querySelector('[data-tile="water"]'),f=K.waterFacts(S),k=Math.floor(f.glasses+1e-6)-1,segs=tile?tile.querySelectorAll('[data-segs]>div'):[];if(segs[k]&&!still)MOTION.fill(segs[k])}   /* pages-v2: the segment fills from its left end; the number rolls (syncHome) */
   const f=K.waterFacts(S),sum=w.entries.filter(x=>pendW.includes(x.id)).reduce((a,b)=>a+b.ml,0);
@@ -3005,10 +3386,13 @@ function saveWeigh(key){const b=S.body,d=S.sheet.d,v=parseFloat(d.text);if(!isFi
      closes and the Body weight page and the Home tile roll to the new average */
   WG.stop();const L=sheetL(),chip=L&&L.el.querySelector('[data-wchip]');
   if(chip)MOTION.swapText(chip,`<span data-wline style="${H.TN}">${f.c30!=null?`<span style="color:${C.t};font-weight:600">${BU.signed(f.c30,u)} ${u}</span> in 30 days · average ${BU.one(f.trend,u)}`:`Average ${BU.one(f.trend,u)} ${u}`}</span>`);
+  /* the sheet goes on the sheet spring; the page's number starts to roll 180 ms later, when the sheet is mostly out of its way */
+  /* the page under the sheet is redrawn during the hold (a still moment), its number set to roll 180 ms after the sheet starts to go */
+  const t1=MOTION.ease('confirm').duration+60;setTimeout(()=>{if(S.sheet&&S.sheet.d===d){rollDelay=MOTION.V.hold-60+180;renderAllPages();rollDelay=0}},t1);
   MOTION.morph(key,{label:'Saved'}).then(()=>{if(S.sheet&&S.sheet.d===d){closeSheet();changed()}})}
 /* a settings sheet's Done: when something changed, the word turns into "✓ Saved" (green) for a beat, then the sheet closes */
 function doneSheet(t){const sh=S.sheet;if(t&&window.MOTION&&!still&&sh&&sh.d&&sh.d.start!=null&&sh.d.start!==goalSig(sh.key)){if(sh.d.saving)return;sh.d.saving=true;
-    MOTION.morph(t,{label:'Saved',bg:null,fg:C.green,hold:380,align:'end'}).then(()=>{if(S.sheet===sh)closeSheet()});return}
+    MOTION.morph(t,{label:'Saved',bg:null,fg:C.green,hold:380,align:'end',haptic:'success'}).then(()=>{if(S.sheet===sh)closeSheet()});return}
   closeSheet()}
 
 /* ---------- pages-v2 · the weigh-in ruler ----------
@@ -3027,7 +3411,9 @@ const WG={el:null,dial:null,cv:null,g:null,t:0,q:null,halt:null,drag:null,
     dial.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(S.sheet&&S.sheet.d.saving)return;this.stop();try{dial.setPointerCapture(e.pointerId)}catch{}
       this.drag={id:e.pointerId,x0:e.clientX,t0:this.t,pts:[[e.clientX,performance.now()]]}});
     dial.addEventListener('pointermove',e=>{const g=this.drag;if(!g||e.pointerId!==g.id)return;e.stopPropagation();e.preventDefault();const [lo,hi]=this.range();
-      const raw=g.t0-(e.clientX-g.x0)/this.sp,tt=raw<lo?lo-(lo-raw)*.35:raw>hi?hi+(raw-hi)*.35:raw;g.pts.push([e.clientX,performance.now()]);if(g.pts.length>8)g.pts.shift();this.set(tt)});
+      /* past either end it resists more the further it goes (Apple's rubber band), and the end is felt once (a rigid tap) */
+      const raw=g.t0-(e.clientX-g.x0)/this.sp,dim=this.W/this.sp,tt=raw<lo?lo+MOTION.rubber(raw-lo,dim):raw>hi?hi+MOTION.rubber(raw-hi,dim):raw;g.pts.push([e.clientX,performance.now()]);if(g.pts.length>8)g.pts.shift();
+      const out=raw<lo||raw>hi;if(out&&!g.out)MOTION.haptic('impact.rigid','ruler end');g.out=out;this.set(tt)});
     const up=e=>{const g=this.drag;if(!g||e.pointerId!==g.id)return;e.stopPropagation();this.drag=null;this.release(g)};
     dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up);
     dial.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
@@ -3039,7 +3425,7 @@ const WG={el:null,dial:null,cv:null,g:null,t:0,q:null,halt:null,drag:null,
     if(this.t<lo||this.t>hi||Math.abs(vx)<.08){const to=Math.max(lo,Math.min(hi,Math.round(this.t)));this.halt=MOTION.spring(this.t,to,Math.abs(vt)<5000?vt:0,x=>this.set(x),()=>this.halt=null);return}
     const r=MOTION.SPR.decay,proj=this.t+(-vx*r/(1-r))/this.sp,to=Math.max(lo,Math.min(hi,Math.round(proj)));
     this.halt=(to-this.t)*vt>0?MOTION.coast(this.t,to,vt,x=>this.set(x),()=>this.halt=null):MOTION.spring(this.t,to,0,x=>this.set(x),()=>this.halt=null)},
-  set(t){this.t=t;this.draw();const [lo,hi]=this.range(),q=Math.max(lo,Math.min(hi,Math.round(t)));if(q!==this.q){const dir=Math.sign(q-this.q);this.q=q;this.value(q,dir)}},
+  set(t){this.t=t;this.draw();const [lo,hi]=this.range(),q=Math.max(lo,Math.min(hi,Math.round(t)));if(q!==this.q){const dir=Math.sign(q-this.q);this.q=q;MOTION.haptic('selection','tick');this.value(q,dir)}},
   value(q,dir){if(!S.sheet||S.sheet.key!=='weighin'||!this.el)return;const d=S.sheet.d;d.text=(q/10).toFixed(1);d.fresh=false;weighUI(this.el,dir)},
   draw(){const g=this.g;if(!g)return;const W=this.W,Hh=this.H,sp=this.sp,cx=W/2,t=this.t,se=dv.se,[lo,hi]=this.range();g.clearRect(0,0,W,Hh);
     const n=Math.ceil(cx/sp)+2,y0=se?10:12;g.textAlign='center';g.textBaseline='alphabetic';g.font=`600 11px ${getComputedStyle(document.body).getPropertyValue('--tf')||'sans-serif'}`;
@@ -3049,7 +3435,8 @@ const WG={el:null,dial:null,cv:null,g:null,t:0,q:null,halt:null,drag:null,
 /* the number, the line under it, the Save key and the slider's value, without redrawing the sheet */
 function weighUI(el,dir){const d=S.sheet.d,ok=SH.WEIGHLINE(S,d.text);const n=el.querySelector('[data-draft]');
   if(n){n.style.color=d.text?C.t:C.g3;if(window.MOTION)MOTION.roll(n,d.text||'0',{dir:dir||null});else n.textContent=d.text||'0'}
-  const ch=el.querySelector('[data-wchip]');if(ch)ch.innerHTML=SH.WCHIP(ok);
+  /* pages-v3: the line's number rolls with the weight; its words change in place; the chip's width follows on the settle spring */
+  const ch=el.querySelector('[data-wchip]');if(ch){if(window.MOTION)MOTION.liveLine(ch,SH.WCHIP(ok),dir);else ch.innerHTML=SH.WCHIP(ok)}
   const k=el.querySelector('[data-btn="save"]');if(k){k.style.opacity=ok.ok?'':'.32';k.dataset.tap=ok.ok?'p:weighsave':'p:noop'}
   const dl=el.querySelector('[data-dial]');if(dl){dl.setAttribute('aria-valuenow',d.text||'');dl.setAttribute('aria-valuetext',`${d.text||'none'} ${S.body.unit}`)}}
 
@@ -3062,7 +3449,7 @@ function handle(k,t){const [a,arg]=k.split(':'),st=S.steps,w=S.water,b=S.body,d=
     case 'health':openSheet('health');break;
     case 'connect':st.health='on';changed();P.toast('Apple Health connected','');break;
     case 'openhealth':note('Opens the Health app');break;case 'when':note('Opens the date and time wheels');break;
-    case 'steprange':st.range=t.dataset.v;st.sel=null;renderTop();break;
+    case 'steprange':{const tp=topPage(),o=tp&&tp.el.querySelector('[data-flex="days"]'),g=o&&o.cloneNode(true),was=st.range,sr=tp&&tp.el.querySelector(`[data-tap="p:steprange"][data-v="${st.range}"]`),r0=sr&&sr.getBoundingClientRect();st.range=t.dataset.v;st.sel=null;renderTop();if(g&&window.MOTION){MOTION.rangeMorph(g,tp.el.querySelector('[data-flex="days"]'),String(was),String(st.range));MOTION.segSlide(r0,tp.el.querySelector(`[data-tap="p:steprange"][data-v="${st.range}"]`))}break}
     case 'stepfloor':st.floor=Math.max(4000,Math.min(20000,st.floor+ +arg));if(st.todayGoal&&st.todayGoal>=st.floor)st.todayGoal=null;changed();break;
     case 'steptoday':{const opts=[null,st.floor-2000,st.floor-4000].filter(v=>v==null||v>=4000),i=opts.indexOf(st.todayGoal);st.todayGoal=opts[(i+1)%opts.length];changed();break}
     case 'steplegs':st.legs=!st.legs;changed();break;case 'steppause':st.paused=!st.paused;changed();break;
@@ -3080,14 +3467,14 @@ function handle(k,t){const [a,arg]=k.split(':'),st=S.steps,w=S.water,b=S.body,d=
     case 'makeglass':w.glassMl=WU.toMl(d.amt,w.unit);changed();P.toast(`Your glass is now ${WU.drink(w.glassMl,w.unit)}`,'');break;
     case 'watereditsave':{const en=w.entries.find(x=>x.id===d.id);if(en)en.ml=WU.toMl(d.amt,w.unit);closeSheet();changed();break}
     case 'waterdelete':deleteDrink(d.id);break;
-    case 'bodyrange':b.range=t.dataset.v;b.scrub=null;renderTop();break;
+    case 'bodyrange':{const tp=topPage(),o=tp&&tp.el.querySelector('[data-flex="trend"]'),g=o&&o.cloneNode(true),was=b.range,sr=tp&&tp.el.querySelector(`[data-tap="p:bodyrange"][data-v="${b.range}"]`),r0=sr&&sr.getBoundingClientRect();b.range=t.dataset.v;b.scrub=null;renderTop();if(g&&window.MOTION){MOTION.rangeMorph(g,tp.el.querySelector('[data-flex="trend"]'),String(was),String(b.range));MOTION.segSlide(r0,tp.el.querySelector(`[data-tap="p:bodyrange"][data-v="${b.range}"]`))}break}
     case 'weighrow':{const en=b.entries.find(x=>x.id===t.dataset.id);if(en)openSheet(en.src==='health'?'healthentry':'weighin',{id:en.id})}break;
     case 'pad':{pad(t.dataset.v);const L=sheetL();if(L&&window.MOTION)weighUI(L.el,0);else renderSheet();break}
     case 'wkeypad':{/* the number: ruler ↔ keypad; typing starts fresh. The sheet's change of height rises on the sheet spring */
       const L=sheetL();if(!L||d.saving)break;WG.stop();d.pad=!d.pad;if(d.pad)d.fresh=true;else{const v=parseFloat(d.text);if(isFinite(v))d.text=v.toFixed(1)}
       const h0=L.el.getBoundingClientRect().height;renderSheet();const h1=L.el.getBoundingClientRect().height,mode=L.el.querySelector('[data-wmode]');
-      if(window.MOTION&&!still){if(!MOTION.rm()&&Math.abs(h1-h0)>1)L.el.animate([{transform:`translateY(${h1-h0}px)`},{transform:'none'}],{duration:340,easing:MOTION.EASE.settle});
-        if(mode)mode.animate(MOTION.rm()?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:260,delay:40,easing:MOTION.EASE.settle,fill:'backwards'})}
+      if(window.MOTION&&!still){if(Math.abs(h1-h0)>1)MOTION.anim(L.el,[{transform:`translateY(${h1-h0}px)`},{transform:'none'}],'sheet');
+        if(mode)MOTION.anim(mode,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],'settle',{delay:40,rmKf:[{opacity:0},{opacity:1}]})}
       break}
     case 'nudge':{const v=parseFloat(d.text)||0,nv=Math.max(.1,Math.round((v+ +arg)*10)/10);d.text=nv.toFixed(1).replace(/\.0$/,'');d.fresh=false;renderSheet();break}
     case 'weighsave':saveWeigh(t);break;case 'weighconfirm':d.confirm=true;renderSheet();break;case 'weighkeep':d.confirm=false;renderSheet();break;
@@ -3199,7 +3586,10 @@ function act(t,pg){const a=t.dataset.act;
   else if(a==='open'){const r=t.dataset.route;BRUUT().open(ROUTE[r]||r,t.dataset.arg?JSON.parse(t.dataset.arg):{})}
   else if(a==='aroute')BRUUT().open(t.dataset.aroute,t.dataset.arg?JSON.parse(t.dataset.arg):{});
   else if(a==='sheet')BRUUT().open('c-sheet',{name:t.dataset.sheet,arg:t.dataset.arg?JSON.parse(t.dataset.arg):{}});
-  else if(a==='set'){const k=t.dataset.k;let v=t.dataset.v;if(k==='filter'&&v==='all'){pg.params.fopen='1'}if(t.dataset.toggle!=null&&String(pg.params[k])===v)v=null;if(String(pg.params[k])===String(v))return;pg.params[k]=v;if(t.dataset.reset)t.dataset.reset.split(',').forEach(x=>delete pg.params[x]);render(pg);reveal(pg)}
+  else if(a==='set'){const k=t.dataset.k;let v=t.dataset.v;if(k==='filter'&&v==='all'){pg.params.fopen='1'}if(t.dataset.toggle!=null&&String(pg.params[k])===v)v=null;if(String(pg.params[k])===String(v))return;const was=pg.params[k];pg.params[k]=v;if(t.dataset.reset)t.dataset.reset.split(',').forEach(x=>delete pg.params[x]);
+    /* pages-v3: a range switch morphs the chart (MOTION.rangeMorph) instead of swapping it */
+    const oc=k==='range'&&window.MOTION?pg.col.querySelector('[data-chart]'):null,ghost=oc&&oc.cloneNode(true);render(pg);reveal(pg);
+    if(ghost)MOTION.rangeMorph(ghost,pg.col.querySelector('[data-chart]'),String(was||'all'),String(v))}
   else if(a==='toast')P.toast(t.dataset.msg,t.dataset.msg2||'');
   else if(a==='home'){BRUUT().home();if(t.dataset.day!=null)P.goTo(+t.dataset.day)}}
 /* dragging across a chart's columns picks them (C's scrub) */

@@ -4,8 +4,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0A0D10">
 <meta name="robots" content="noindex,nofollow">
-<title>BRUUT · Home and every page behind it (merged prototype)</title>
-<!-- BRUUT pages-v1, merged (agents A, B and C). Agent A's Home and router; every tile, row and key opens its page or sheet through BRUUT.open(route, args).
+<title>BRUUT · Home and every page behind it (pages-v2)</title>
+<!-- BRUUT pages-v2: pages-v1 merged + D2 (every key is its own inset object; the record is a line in the list) + the motion vocabulary
+     (rolling numbers, the weigh-in ruler, Save → ✓ Saved, the rise; ?rm=1 = Reduce Motion). pages-v1, merged (agents A, B and C). Agent A's Home and router; every tile, row and key opens its page or sheet through BRUUT.open(route, args).
      Routes: why · workout · liftsheet · log · move · swap · edithome · tilemenu (A); steps · water · bodyweight · weighins · b-sheet (B);
      volume · week · lift · history · record · c-sheet (C). Back: the chevron, a swipe from the left edge, or the Home tab. ?scn=free|done|rest|first|live, ?unit=kg.
      Open on the iPhone (best: Share > Add to Home Screen, so it runs full screen without Safari's back-swipe). -->
@@ -74,6 +75,19 @@ body{--tf:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto
    horizontal swipe (back from the left edge) to the router */
 .sheet [data-grab],.sheet [data-shhead],.sheet [data-blk="shead"]{touch-action:none}
 .pg{touch-action:pan-y}
+
+/* pages-v2 · motion (src/motion.js, motion.md). A rolling digit: the real digit stays (transparent) for width and text; its strip of
+   0–9 (five times) slides behind a clip. --p = the strip line shown; 20 + digit at rest. Line height is 1em so a strip line is 1em. */
+.rd{position:relative;display:inline-block;color:transparent!important;line-height:1em;clip-path:inset(-.08em -.16em)}
+.rd::after{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";position:absolute;left:-.2em;right:-.2em;top:0;white-space:pre;text-align:center;line-height:1em;color:var(--rc,#F2F5F7);
+  transform:translate3d(0,calc(var(--p) * -1em),0);transition:transform var(--rdur,420ms) cubic-bezier(.2,.9,.25,1);will-change:transform}
+.rs{display:inline-block}
+/* the weigh-in ruler and number */
+[data-dial]{touch-action:none;outline:none}
+[data-dial]:focus-visible{box-shadow:inset 0 0 0 2px rgba(142,198,255,.6)!important}
+[data-caret]{display:inline-block;width:2.5px;height:.8em;margin-left:4px;border-radius:2px;background:#4AA3FF;align-self:center;animation:bcaret 1.05s steps(1) infinite}
+@keyframes bcaret{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.rd::after{transition:none}[data-caret]{animation:none}}
 
 html,body{background:#0A0D10;height:100%;overflow:hidden}
 html:not(.real) body{background:#050607;display:flex;align-items:center;justify-content:center;min-height:100vh}
@@ -208,7 +222,7 @@ const DEV={phone:{W:402,H:874,G:20,band:54,navTop:777,se:false},se:{W:375,H:667,
    (inline = left of the weight on line 1, below = under the weight on line 2, n7 = next7); card: the workout block (0 open list,
    1 card with Start inside, 2 card with Start beneath, 3 lifts-only card); coach: 1 = one line (default), 2 = two lines.
    The prototype reads them from the URL, so every variant on the boards is a frame of the same code. */
-const OPT={wr:'A',chip:'inline',card:1,kstart:'bar',coach:1,n7:false,k1title:'edge',bw:'A',hidden:[]};   /* next9: K1 is the default (the owner's pick) */
+const OPT={wr:'A',chip:'inline',card:1,coach:1,n7:false,k1title:'edge',bw:'A',hidden:[]};   /* next9: K1 is the default (the owner's pick) */
 /* metrics per device */
 const MX=dv=>dv.se?{G:16,X1:56,icon:24,wt:OPT.n7?40:34,title:26,row:40,more:32,start:48,gap:OPT.n7?8:9,pad:14,Sh:88,Mh:144,tileN:20,hdTop:dv.band+(OPT.n7?8:6),hdH:OPT.n7?36:32,strip:12}
                   :{G:20,X1:62,icon:26,wt:OPT.n7?44:38,title:30,row:44,more:32,start:54,gap:10,pad:16,Sh:92,Mh:156,tileN:22,hdTop:dv.band+(OPT.n7?4:2),hdH:OPT.n7?44:40,strip:14};
@@ -592,30 +606,39 @@ function RECORD(dv,d){const m=MX(dv),k=d.lifts.findIndex(l=>l.best),l=d.lifts[k]
      the inner edge G + P (36 / 30) = the tiles' text edge: the lift glyphs' live area and the //B mark start here
      the text column X1 (62 / 56) = the header's text: label, title, coach sentence, lift names, "+N more"
    Right: weights, chips, notes and chevrons end on the inner right edge W − G − P, as in the tiles.
-   Start is the card's foot: a bar filling the card's bottom edge (its corners ARE the card's corners), or, for comparison
-   (?kstart=inset), a key inset I with the concentric radius 20 − I. */
+   pages-v2 (D2, the owner's pick from start-detached): no key shares an edge or a corner with the card. The day's key (Start,
+   RESUME, View workout, Log it now, Move to today, Train anyway) is a pill inside the card at its foot, inset 12 on left, right and
+   bottom (a pill's round end reads about 4 in from its box, so its optical ends sit near the card's inner edges at 16), 8 under the
+   last row (about 16 from the last text's ink, so the four gaps read even). Height 48 (44 on the small phone): the kit's key size
+   inside content. The pill's radius (24) is larger than the concentric 20 − 12 = 8, on purpose: a concentric 8 would make a square
+   key, not the system's pill. The record is a gold line in the list (medal in the glyph column, a gold hairline above it), not a bar;
+   a planned day's note is an inset outlined pill. */
 const K1M=dv=>{const m=MX(dv),se=dv.se,P=m.pad;return {P,top:P-2,tx:m.X1-m.G-P,gw:20,goff:20/12,mw:17,
-  coachMT:se?5:6,listMT:se?3:4,fgRow:se?10:8,fgMore:se?3:4,startH:m.start,keyH:Math.max(44,m.start-6),inset:8,swGap:m.gap,pagerMT:se?6:8,restPad:10}};
+  coachMT:se?5:6,listMT:se?3:4,fgRow:se?10:8,fgMore:se?3:4,swGap:m.gap,pagerMT:se?6:8,restPad:10,
+  d2Gap:8,d2GapMore:se?3:4,d2Key:se?44:48,d2I:12,endPad:10}};
+/* the record as a line of the list: a gold hairline on the text column, the medal in the glyph column */
+function RECROW(dv,{name,fig,sub}){const k=K1M(dv);
+  return `<div data-blk="record" data-tap="share" style="position:relative;height:56px;display:flex;align-items:center">
+    <span data-hair style="position:absolute;left:${k.tx}px;right:0;top:0;height:1px;background:rgba(224,178,90,.30)"></span>
+    <span style="width:${k.tx}px;flex:none;display:flex">${MEDAL(20)}</span>
+    <span style="flex:1;min-width:0"><span style="display:block">${EYE(`New best · ${name}`,C.gold)}</span><span style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="font:700 17px/20px ${U};letter-spacing:-.03em;color:${C.gold};${TN}">${fig}</span><span style="font:500 13px/18px ${F};color:${C.g1};${TN}">${sub}</span></span></span>
+    <span data-hit="44" style="width:44px;height:44px;margin-right:-14px;display:grid;place-items:center;flex:none">${SHARE(16)}</span></div>`}
+const MOVEI=`<svg width="15" height="14" viewBox="0 0 15 14" style="display:block"><path d="M5 1.6L1.6 5 5 8.4M1.8 5h11.6M10 5.6l3.4 3.4L10 12.4M13.2 9H1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -.4)"/></svg>`;
+/* the day's key as a free pill (no corner is shared with anything) */
+function K1PILL(dv,kind,{hS,hK}){const NEU=`inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2}`;
+  if(kind==='start')return STARTKEY(dv,'START',{h:hS});
+  if(kind==='live')return `<div data-start="1" data-tap="start" style="height:${hS}px;border-radius:${hS/2}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;gap:10px;font:800 17px/1 ${F};letter-spacing:.12em;padding-right:1.4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.35)">${PLAY(15)}<span data-slabel style="margin-right:-.12em;position:relative;top:.7px">RESUME</span><span style="width:1px;height:18px;background:rgba(11,15,18,.28);margin:0 2px"></span><span style="font:700 15px/1 ${F};letter-spacing:0;position:relative;top:.5px;${TN}">rest 1:12</span></div>`;
+  if(kind==='view')return KEY('View workout',{h:hK,shadow:NEU,attr:'data-key="view"',nudge:.25,trail:`<span style="display:flex;margin-right:-2px">${CHEV(11,C.g1)}</span>`});
+  if(kind==='log')return KEY('Log it now',{h:hK,shadow:NEU,attr:'data-key="log"',nudge:-.25});
+  if(kind==='anyway')return KEY('Train anyway',{h:hK,shadow:NEU,c:C.g1,attr:'data-key="anyway"'});
+  if(kind==='move')return KEY('Move to today',{h:hK,shadow:NEU,attr:'data-key="move"',ic:MOVEI});
+  if(kind==='planned')return `<div data-blk="planned-note" style="height:${hK}px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:${hK/2}px;background:repeating-linear-gradient(135deg,rgba(160,190,222,.05) 0 6px,transparent 6px 12px);box-shadow:inset 0 0 0 1px ${C.hair};font:500 13px/18px ${F};color:${C.g2}">≈ weights firm up after this week’s sessions</div>`;
+  return ''}
 /* the foot: Start, or what stands in its place on other days */
-function K1FOOT(dv,d,scn,kind,gap){const k=K1M(dv),P=k.P,bar=OPT.kstart!=='inset',I=k.inset;
-  const rad=bar?'0 0 20px 20px':`${20-I}px`,hS=k.startH,hK=k.keyH;
-  const NEUTRAL=`inset 0 1px 0 ${C.top}`+(bar?'':`,inset 0 0 0 1px ${C.rim2}`);
-  let inner='';
-  if(kind==='start')inner=STARTKEY(dv,'START',{h:hS,rad});
-  else if(kind==='live')inner=`<div data-start="1" data-tap="start" style="height:${hS}px;border-radius:${rad};background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;gap:10px;font:800 17px/1 ${F};letter-spacing:.12em;padding-right:1.4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14)">${PLAY(15)}<span data-slabel style="margin-right:-.12em;position:relative;top:.7px">RESUME</span><span style="width:1px;height:18px;background:rgba(11,15,18,.28);margin:0 2px"></span><span style="font:700 15px/1 ${F};letter-spacing:0;position:relative;top:.5px;${TN}">rest 1:12</span></div>`;
-  else if(kind==='view')inner=KEY('View workout',{h:hK,rad,shadow:NEUTRAL,attr:'data-key="view"',nudge:.25,trail:`<span style="display:flex;margin-right:-2px">${CHEV(11,C.g1)}</span>`});
-  else if(kind==='log')inner=KEY('Log it now',{h:hK,rad,shadow:NEUTRAL,attr:'data-key="log"',nudge:-.25});
-  else if(kind==='anyway')inner=KEY('Train anyway',{h:hK,rad,shadow:NEUTRAL,c:C.g1,attr:'data-key="anyway"'});
-  else if(kind==='move')inner=KEY('Move to today',{h:hK,rad,shadow:NEUTRAL,attr:'data-key="move"',ic:`<svg width="15" height="14" viewBox="0 0 15 14" style="display:block"><path d="M5 1.6L1.6 5 5 8.4M1.8 5h11.6M10 5.6l3.4 3.4L10 12.4M13.2 9H1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -.4)"/></svg>`});
-  else if(kind==='planned')inner=`<div data-blk="planned-note" style="height:${hK}px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:${rad};background:repeating-linear-gradient(135deg,rgba(160,190,222,.05) 0 6px,transparent 6px 12px),${C.s1};box-shadow:inset 0 1px 0 ${C.hair};font:500 13px/18px ${F};color:${C.g2}">≈ weights firm up after this week’s sessions</div>`;
-  else if(kind==='record'){const kk=d.lifts.findIndex(l=>l.best),l=d.lifts[kk];const prevW=l.w-(l.up||5),now=E1(l.w,l.reps?l.reps[0]:l.r),before=E1(prevW,l.r);
-    /* the record takes the foot: the medal in the glyph column, the words on the text column, Share on the inner right edge */
-    const pl=bar?P:P-I;
-    inner=`<div data-blk="record" data-tap="share" style="height:56px;display:flex;align-items:center;padding:0 ${pl}px;box-sizing:border-box;border-radius:${rad};background:linear-gradient(180deg,rgba(224,178,90,.17),rgba(224,178,90,.08)),${C.s1};box-shadow:inset 0 1px 0 rgba(240,200,120,.30)${bar?'':',inset 0 0 0 1px rgba(224,178,90,.26)'}">
-      <span style="width:${k.tx}px;flex:none;display:flex">${MEDAL(20)}</span>
-      <span style="flex:1;min-width:0"><span style="display:block">${EYE(`New best · ${l.n}`,C.gold)}</span><span style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="font:700 17px/20px ${U};letter-spacing:-.03em;color:${C.gold};${TN}">${l.w} × ${l.reps?l.reps[0]:l.r}</span><span style="font:500 13px/18px ${F};color:${C.g1};${TN}">est. max ${before} → ${now}</span></span></span>
-      <span style="width:44px;height:44px;margin-right:-14px;display:grid;place-items:center;flex:none">${SHARE(16)}</span></div>`}
-  return `<div data-blk="start" data-call="start" data-foot="${kind}" style="margin:${gap}px ${bar?-P:-(P-I)}px ${bar?0:I}px">${inner}</div>`}
+function K1FOOT(dv,d,scn,kind,more){const k=K1M(dv),P=k.P;
+  if(kind==='record'){const l=d.lifts.find(x=>x.best),prevW=l.w-(l.up||5),now=E1(l.w,l.reps?l.reps[0]:l.r),before=E1(prevW,l.r);
+    return RECROW(dv,{name:l.n,fig:`${l.w} × ${l.reps?l.reps[0]:l.r}`,sub:`est. max ${before} → ${now}`})}
+  return `<div data-blk="start" data-call="start" data-foot="${kind}" style="margin:${more?k.d2GapMore:k.d2Gap}px ${-(P-k.d2I)}px ${k.d2I}px">${K1PILL(dv,kind,{hS:k.d2Key,hK:k.d2Key})}</div>`}
 function K1CARD(dv,d,scn,{n,slack=0,eyL,eyR,eyC,after,LIFTS=null}){const m=MX(dv),k=K1M(dv),G=m.G,se=dv.se;
   const L={tx:k.tx,gw:k.gw,goff:k.goff,mw:k.mw,coachMT:k.coachMT,listMT:k.listMT};
   /* the label row is a tile's label row: 16 tall, the 11 pt caps label, a quiet 11 pt note on the right */
@@ -636,10 +659,10 @@ function K1CARD(dv,d,scn,{n,slack=0,eyL,eyR,eyC,after,LIFTS=null}){const m=MX(dv
     if(scn.live&&d.today)kind='live';else if(d.today&&d.st==='plan')kind='start';else if(d.st==='done')kind=d.rec&&d.lifts.some(l=>l.best)?'record':'view';
     else if(d.st==='missed')kind='log';else if(d.wk===14)kind='move';else kind='planned'}
   const more=n<d.lifts.length&&d.type!=='rest';
-  const foot=kind?K1FOOT(dv,d,scn,kind,more?k.fgMore:k.fgRow):'';
-  const bar=OPT.kstart!=='inset';
-  const pb=kind?0:k.restPad;
-  return `<div data-blk="wcard" data-tile="workout" data-k1="${bar?'bar':'inset'}" style="position:relative;margin:${slack}px ${G}px 0;${SURF(20)};padding:${k.top}px ${k.P}px ${pb}px;box-sizing:border-box;overflow:hidden">${TITLE}${COACH}${body}${foot}</div>`}
+  const foot=kind?K1FOOT(dv,d,scn,kind,more):'';
+  /* the card's bottom padding: 0 when the inset pill carries its own 12; else the tiles' 10 */
+  const pb=foot&&kind!=='record'?0:d.type==='rest'?k.restPad:k.endPad;
+  return `<div data-blk="wcard" data-tile="workout" data-k1="d2" style="position:relative;margin:${slack}px ${G}px 0;${SURF(20)};padding:${k.top}px ${k.P}px ${pb}px;box-sizing:border-box;overflow:hidden">${TITLE}${COACH}${body}${foot}</div>`}
 
 /* ======================= one day's page (the pager's unit) ======================= */
 /* n = lift rows shown (the proto's fit rule picks it per viewport, see proto.js FIT); slack = pt added above the key so the key
@@ -707,9 +730,106 @@ function DAYPAGE(dv,d,scn,{n=null,slack=0,slack2=0,slack3=0}={}){const m=MX(dv),
   return h}
 
 root.HOME={setBW:(pts,rate)=>{if(pts)BWPTS=pts;if(rate!=null)BWRATE=rate},OPT,setOpt:o=>Object.assign(OPT,o),capOff,DAYCOL,ICONKEY,CHIPDY,CHIPBY,C,F,U,DEV,MX,fmt,TN,CHEV,PLAY,CHECK,DISC,UPI,MEDAL,BACK,MARK,ICON,RESTG,NUM,EYE,SURF,BADGE,UP,BEST,KEY,HEADER,stripGeom,DAYTILE,WEEKPANEL,CAPSULE,
-  COACHLINE,LIFTROWS,STARTKEY,LIVEBAR,TILE,METER,SEGS,FACTG,SLIDERS,HEART,SHARE,DASHC,E1,K1M,HEADLINE,SMOOTH,GOALROW,tileW,T_STEPS,T_WATER,T_VOLUME,T_WEEK,T_BENCH,T_BW,LAST5,WEEKLY,GETGOING,DAYPAGE,AXIS,TREND,
+  RECROW,K1PILL,COACHLINE,LIFTROWS,STARTKEY,LIVEBAR,TILE,METER,SEGS,FACTG,SLIDERS,HEART,SHARE,DASHC,E1,K1M,HEADLINE,SMOOTH,GOALROW,tileW,T_STEPS,T_WATER,T_VOLUME,T_WEEK,T_BENCH,T_BW,LAST5,WEEKLY,GETGOING,DAYPAGE,AXIS,TREND,
   setMark:u=>{MARK_URL=u.startsWith('data:')?u:new URL(u,document.baseURI).href;document.documentElement.style.setProperty('--mark',`url("${MARK_URL}")`)}};
 root.HOME.setMark(MARK_URL);
+})(typeof window!=='undefined'?window:globalThis);
+
+/* ---- src/motion.js ---- */
+/* BRUUT pages-v2 · the motion vocabulary (see motion.md). One small set of moves, used the same way everywhere:
+     roll    a number that changes rolls digit by digit (each digit slides to its next value, in the direction of the change)
+     fill    a meter segment or a glass fills from its start edge
+     morph   a key that saves presses in, then turns into its confirmation ("✓ Saved") before its sheet closes
+     rise    a page's or sheet's first blocks rise 10 pt and fade in, 30 ms apart
+     decay   a flicked ruler coasts and stops exactly on a tick (no overshoot), and is caught by the next touch
+   Under Reduce Motion every move is a cross-fade (no travel, no scale). ?rm=1 forces it in the prototype. */
+(function(root){
+const H=root.HOME,C=H.C;const q=new URLSearchParams(location.search);
+const mq=root.matchMedia?root.matchMedia('(prefers-reduced-motion: reduce)'):null;
+const rm=()=>q.get('rm')==='1'||!!(mq&&mq.matches);
+const still=()=>q.get('still')==='1';
+/* the numbers (motion.md has the SwiftUI equivalents) */
+const EASE={settle:'cubic-bezier(.2,.9,.25,1)',out:'cubic-bezier(.25,.8,.3,1)',press:'cubic-bezier(.3,0,.5,1)'};
+const DUR={roll:420,fill:360,rise:260,step:30,riseDelay:40,riseMax:5,press:90,release:220,morph:300,hold:650,fade:180};
+const SPR={snap:{response:.30,damping:1},decay:.995};
+
+/* ---------- roll ---------- */
+/* a digit is a slot: the real digit stays in the DOM (transparent, so textContent and width are right) and a strip of 0–9 (five
+   times over, drawn by ::after) slides behind a clip. --p is the strip position (20 + digit at rest). */
+const isD=ch=>ch>='0'&&ch<='9';
+const rollMarkup=t=>[...String(t)].map(ch=>isD(ch)?`<span class="rd" data-p="${20+ +ch}" style="--p:${20+ +ch}">${ch}</span>`:`<span class="rs">${ch}</span>`).join('');
+const shape=t=>[...String(t)].map(ch=>isD(ch)?'9':ch).join('');
+const num=t=>parseFloat(String(t).replace(/[^0-9.\-−]/g,'').replace('−','-'));
+function settleSlot(s){const p=+s.dataset.p;if(p>=10&&p<=39)return;const n=20+((p%10)+10)%10;s.style.setProperty('--rdur','0ms');s.dataset.p=n;s.style.setProperty('--p',n);void s.offsetWidth;s.style.removeProperty('--rdur')}
+function roll(el,next,{dir=null}={}){if(!el)return;if(!el.style.getPropertyValue('--rc'))el.style.setProperty('--rc',getComputedStyle(el).color);next=String(next);const prev=el.textContent;if(prev===next&&el.querySelector('.rd'))return;
+  if(!el.querySelector('.rd')||shape(prev)!==shape(next)||still()){/* a new shape (99 → 100, a typed digit): no roll, a short cross-fade */
+    el.innerHTML=rollMarkup(next);if(prev!==next&&!still()&&prev!=='')el.animate([{opacity:.25},{opacity:1}],{duration:DUR.fade,easing:EASE.out});return}
+  const d=dir!=null?dir:Math.sign(num(next)-num(prev))||1,slots=[...el.children];
+  if(rm()){slots.forEach((s,i)=>{const ch=next[i];if(s.classList.contains('rd')){s.style.setProperty('--rdur','0ms');s.dataset.p=20+ +ch;s.style.setProperty('--p',20+ +ch);s.textContent=ch}});
+    el.animate([{opacity:.4},{opacity:1}],{duration:DUR.fade,easing:EASE.out});return}
+  slots.forEach((s,i)=>{const ch=next[i];if(!s.classList.contains('rd')){s.textContent=ch;return}
+    const p=+s.dataset.p,from=((p%10)+10)%10,to=+ch;if(from===to)return;
+    const np=d>0?p+((to-from+10)%10):p-((from-to+10)%10);s.dataset.p=np;s.style.setProperty('--p',np);s.textContent=ch;
+    if(!s._w){s._w=1;s.addEventListener('transitionend',()=>settleSlot(s))}
+    if(np<2||np>47)settleSlot(s)})}
+/* the element now shows the new text: start it at the old one and roll */
+function rollFrom(el,old){if(!el||old==null)return;const next=el.textContent;if(old===next)return;
+  if(shape(old)!==shape(next)||still()){roll(el,next);return}
+  el.innerHTML=rollMarkup(old);void el.offsetWidth;roll(el,next)}
+/* a tile or headline that was redrawn: find its number (the deepest single-text span of NUM) */
+function numEl(root){if(!root)return null;let e=root.querySelector('[data-wv],[data-bwv],[data-hnv]')||root.querySelector('[data-numrow] span span');
+  while(e&&e.children.length===1&&!e.querySelector('.rd'))e=e.children[0];return e}
+function rollTile(oldEl,newEl){const a=numEl(oldEl),b=numEl(newEl);if(a&&b)rollFrom(b,a.textContent)}
+
+/* ---------- fill ---------- */
+function fill(el,{axis='x'}={}){if(!el||still())return;if(rm()){el.animate([{opacity:.3},{opacity:1}],{duration:DUR.fade});return}
+  el.style.transformOrigin=axis==='x'?'left center':'center bottom';
+  el.animate([{transform:axis==='x'?'scaleX(0)':'scaleY(0)',opacity:.6},{transform:'none',opacity:1}],{duration:DUR.fill,easing:EASE.settle})}
+
+/* ---------- press and morph ---------- */
+function press(el){if(!el||still()||rm())return;el.animate([{transform:'scale(1)'},{transform:'scale(.97)',offset:.3},{transform:'scale(1)'}],{duration:DUR.press+DUR.release,easing:EASE.out})}
+const TICK=(s,c)=>`<svg width="${s}" height="${s}" viewBox="0 0 14 14" style="display:block;flex:none"><path d="M2.4 7.4l3 3 6.2-6.8" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* the key keeps its size; its fill turns green and its label slides up and out while the confirmation slides up and in.
+   label: the new words; bg: the new fill (null keeps it: a text key); fg: the new colour. Resolves after the hold. */
+function morph(key,{label='Saved',bg=C.green,fg=C.onGreen,hold=DUR.hold,tick=true,align='center'}={}){return new Promise(res=>{if(!key){res();return}
+  key.dataset.morphed='1';key.style.pointerEvents='none';
+  const lab=key.querySelector('[data-klabel]')||key.querySelector('span:last-child')||key;const cs=getComputedStyle(lab);
+  const host=lab.parentElement||key;const box=document.createElement('span');
+  box.setAttribute('data-morph','');box.style.cssText=`position:absolute;inset:0;display:flex;align-items:center;justify-content:${align==='end'?'flex-end':'center'};gap:${bg?8:5}px;white-space:nowrap;color:${fg};font:${cs.font};letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform};pointer-events:none`;
+  box.innerHTML=`${tick?TICK(Math.round(parseFloat(cs.fontSize)*.9),fg):''}<span style="position:relative;top:${cs.top}">${label}</span>`;
+  if(getComputedStyle(key).position==='static')key.style.position='relative';key.appendChild(box);
+  const fast=still();const r=rm();
+  if(!fast&&!r)key.animate([{transform:'scale(1)'},{transform:'scale(.97)'}],{duration:DUR.press,easing:EASE.press,fill:'forwards'}).finished.then(()=>key.animate([{transform:'scale(.97)'},{transform:'scale(1)'}],{duration:DUR.release,easing:EASE.settle,fill:'forwards'}));
+  const old=[...key.childNodes].filter(n=>n!==box);const fadeOld=o=>o.nodeType===1?o.animate(r?[{opacity:1},{opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-60%)'}],{duration:fast?0:DUR.morph*.7,easing:EASE.out,fill:'forwards'}):(o.textContent='');
+  old.forEach(fadeOld);
+  if(bg){const from=getComputedStyle(key).backgroundColor;key.animate([{backgroundColor:from},{backgroundColor:bg}],{duration:fast?0:DUR.morph,easing:EASE.out,fill:'forwards'});key.style.background=bg;key.style.boxShadow='inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(0,0,0,.3)'}
+  box.animate(r?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(60%)'},{opacity:1,transform:'none'}],{duration:fast?0:DUR.morph,delay:fast||r?0:60,easing:EASE.settle,fill:'backwards'});
+  setTimeout(res,fast?0:DUR.morph+hold)})}
+/* a line of words that changes to another (the weigh-in chip after Save): out up, in from below */
+function swapText(el,html){if(!el)return;if(still()){el.innerHTML=html;return}
+  const r=rm();el.animate(r?[{opacity:1},{opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-6px)'}],{duration:140,easing:EASE.out}).finished.then(()=>{el.innerHTML=html;
+    el.animate(r?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:220,easing:EASE.settle})})}
+
+/* ---------- rise ---------- */
+function rise(layer){if(still()||!layer)return;const col=layer.querySelector('[data-pgcol],[data-pcol],[data-shscroll],[data-sbody]')||(layer.classList.contains('csheet')?layer:null);if(!col)return;
+  const r=rm(),H0=root.innerHeight||900;const kids=[...col.children].filter(e=>!e.matches('[data-grab],[data-shhead],[data-headspace],[data-tail],[data-blk="shead"]')&&e.getBoundingClientRect().height>0&&e.getBoundingClientRect().top<H0).slice(0,DUR.riseMax);
+  kids.forEach((e,i)=>e.animate(r?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:DUR.rise,delay:DUR.riseDelay+i*DUR.step,easing:EASE.settle,fill:'backwards'}))}
+
+/* ---------- springs ---------- */
+/* a critically damped spring (no overshoot): x → to, starting with velocity v (units / s); response in s. Returns a stop(). */
+function spring(x,to,v,onStep,onDone,{response=SPR.snap.response,damping=SPR.snap.damping}={}){const w=2*Math.PI/response,k=w*w,c=2*damping*w;let last=null,id=0,dead=false;
+  const step=t=>{if(dead)return;const dt=last==null?1/60:Math.min(.032,(t-last)/1000);last=t;for(let i=0;i<4;i++){const a=-k*(x-to)-c*v;v+=a*dt/4;x+=v*dt/4}
+    if(Math.abs(x-to)<.002&&Math.abs(v)<.02){onStep(to,0);onDone&&onDone();return}onStep(x,v);id=requestAnimationFrame(step)};id=requestAnimationFrame(step);return ()=>{dead=true;cancelAnimationFrame(id)}}
+/* coast: exponential decay that lands exactly on `to` (to − x has v's sign), the way a flicked scroll view slows */
+function coast(x,to,v,onStep,onDone){const D=to-x,kk=v/D;if(!(kk>0)||!isFinite(kk))return spring(x,to,v,onStep,onDone);let t0=null,id=0,dead=false;
+  const step=t=>{if(dead)return;if(t0==null)t0=t;const s=(t-t0)/1000,rem=D*Math.exp(-kk*s),xx=to-rem;if(Math.abs(rem)<.01){onStep(to,0);onDone&&onDone();return}onStep(xx,kk*rem);id=requestAnimationFrame(step)};
+  id=requestAnimationFrame(step);return ()=>{dead=true;cancelAnimationFrame(id)}}
+
+/* ---------- frame timing (for the tests) ---------- */
+const FT={on:false,t:[],start(){this.t=[];this.on=true;let l=performance.now();const f=n=>{if(!this.on)return;this.t.push(n-l);l=n;requestAnimationFrame(f)};requestAnimationFrame(f)},
+  stop(){this.on=false;const a=this.t.slice(1).sort((x,y)=>x-y);if(!a.length)return {n:0};const mean=a.reduce((x,y)=>x+y,0)/a.length;return {n:a.length,mean:+mean.toFixed(2),p95:+a[Math.floor(a.length*.95)].toFixed(2),max:+a[a.length-1].toFixed(2),over20:a.filter(x=>x>20).length}}};
+
+root.MOTION={rm,EASE,DUR,SPR,rollMarkup,roll,rollFrom,rollTile,numEl,fill,press,morph,swapText,rise,spring,coast,TICK,FT};
 })(typeof window!=='undefined'?window:globalThis);
 
 /* ---- src/ui.js ---- */
@@ -767,7 +887,7 @@ UI.LABELROW=(label,note='',{c=C.g2}={})=>`<div style="display:flex;align-items:c
 /* keys: red only when the key starts or saves; everything else is the neutral raised key. Both 54 (48 on the small phone) in a foot,
    48 (44) inside content. */
 UI.REDKEY=(dv,label,{tap='',h=null,icon='',attr=''}={})=>{const m=UI.M(dv);h=h||m.start;
-  return `<div data-key="red" data-tap="${tap}" ${attr} style="height:${h}px;border-radius:${h/2}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;gap:10px;font:800 17px/1 ${F};letter-spacing:.12em;padding-right:1.4px;box-sizing:border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.35)">${icon}<span style="margin-right:-.12em;position:relative;top:.7px">${label}</span></div>`};
+  return `<div data-key="red" data-tap="${tap}" ${attr} style="height:${h}px;border-radius:${h/2}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;gap:10px;font:800 17px/1 ${F};letter-spacing:.12em;padding-right:1.4px;box-sizing:border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.35)">${icon}<span data-klabel style="margin-right:-.12em;position:relative;top:.7px">${label}</span></div>`};
 UI.KEY=(dv,label,{tap='',h=null,icon='',trail='',c=C.t,bg=C.s2,attr='',w='100%',flex='',float=false}={})=>{const m=UI.M(dv);h=h||Math.max(44,m.start-6);
   return `<div data-key="neutral" data-tap="${tap}" ${attr} style="${flex?`flex:${flex};min-width:0`:`width:${w}`};height:${h}px;border-radius:${h/2}px;background:${bg};color:${c};display:flex;align-items:center;justify-content:center;gap:${trail?6:9}px;font:600 15px/1 ${F};box-sizing:border-box;box-shadow:inset 0 1px 0 ${float?'rgba(255,255,255,.10)':C.top},inset 0 0 0 1px ${C.rim2}${float?',0 8px 22px rgba(0,0,0,.34)':''};white-space:nowrap">${icon}${label}${trail}</div>`};
 /* the range / mode switch: a segmented control on the raised surface, 32 tall */
@@ -877,12 +997,11 @@ function BODY(ctx,d,{mode=''}={}){const dv=ctx.dv,m=UI.M(dv),K=H.K1M(dv),scn=ctx
   const n=d.lifts.length,warm=(kind==='today'||kind==='future')&&!scn.first&&!edit?WARMROW(ctx,d,d.lifts[0]):'';
   const rows=d.lifts.map((l,k)=>ROW(ctx,d,l,k,{kind,last,edit,drag:mode==='drag'?2:-1,nrows:n})).join('');
   let foot='';
+  /* pages-v2 (D2): the record is a gold line of the list and the planned note an inset pill, never a bar on the card's edge */
   if(kind==='done'&&d.rec&&d.lifts.some(l=>l.best)){const l=d.lifts.find(x=>x.best),prevW=l.w-(l.up||5),now=H.E1(l.w,l.reps[0]),before=H.E1(prevW,l.r);
-    foot=`<div data-blk="record" data-tap="share" style="margin:${K.fgRow}px ${-K.P}px 0;height:56px;display:flex;align-items:center;padding:0 ${K.P}px;box-sizing:border-box;border-radius:0 0 20px 20px;background:linear-gradient(180deg,rgba(224,178,90,.17),rgba(224,178,90,.08)),${C.s1};box-shadow:inset 0 1px 0 rgba(240,200,120,.30)">
-      <span style="width:${K.tx}px;flex:none;display:flex">${H.MEDAL(20)}</span><span style="flex:1;min-width:0"><span style="display:block">${H.EYE(`New best · ${l.n}`,C.gold)}</span><span style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="font:700 17px/20px ${U};letter-spacing:-.03em;color:${C.gold};${TN}">${WK.w(ctx,l.w)} × ${l.reps[0]}</span><span style="font:500 13px/18px ${F};color:${C.g1};${TN}">est. max ${WK.w(ctx,before)} → ${WK.w(ctx,now)}</span></span></span>
-      <span data-hit="44" style="width:44px;height:44px;margin-right:-14px;display:grid;place-items:center;flex:none">${H.SHARE(16)}</span></div>`}
-  else if(kind==='planned')foot=`<div data-blk="planned-note" style="margin:${K.fgRow}px ${-K.P}px 0;height:44px;display:flex;align-items:center;justify-content:center;border-radius:0 0 20px 20px;background:repeating-linear-gradient(135deg,rgba(160,190,222,.05) 0 6px,transparent 6px 12px),${C.s1};box-shadow:inset 0 1px 0 ${C.hair};font:500 13px/18px ${F};color:${C.g2}">≈ weights firm up after this week’s sessions</div>`;
-  let h=`<div data-blk="wcard" data-tile="workout" data-k1="page" style="margin:0 ${m.G}px;${H.SURF(20)};padding:${K.top}px ${K.P}px ${foot?0:10}px;box-sizing:border-box;overflow:hidden">${TITLE}${edit?`<div data-blk="edithint" style="margin-top:${K.coachMT}px;font:500 15px/20px ${F};color:${C.g1}">Drag to reorder. Swap changes a lift for today.</div>`:coach}
+    foot=H.RECROW(dv,{name:l.n,fig:`${WK.w(ctx,l.w)} × ${l.reps[0]}`,sub:`est. max ${WK.w(ctx,before)} → ${WK.w(ctx,now)}`})}
+  else if(kind==='planned')foot=`<div style="margin:${K.d2Gap}px ${-(K.P-K.d2I)}px ${K.d2I}px">${H.K1PILL(dv,'planned',{hS:44,hK:44})}</div>`;
+  let h=`<div data-blk="wcard" data-tile="workout" data-k1="page" style="margin:0 ${m.G}px;${H.SURF(20)};padding:${K.top}px ${K.P}px ${kind==='planned'?0:10}px;box-sizing:border-box;overflow:hidden">${TITLE}${edit?`<div data-blk="edithint" style="margin-top:${K.coachMT}px;font:500 15px/20px ${F};color:${C.g1}">Drag to reorder. Swap changes a lift for today.</div>`:coach}
       <div data-blk="lifts" style="margin-top:${K.listMT}px">${warm}${rows}</div>${foot}</div>`;
   /* the figures: the plan (≈) or the record */
   const sets=d.lifts.reduce((a,l)=>a+l.s,0),ws=WK.warm(ctx,d.lifts[0]).length,mus=edit?null:MUSCLES(ctx,d,kind);
@@ -1092,7 +1211,8 @@ UI.route('move',{kind:'sheet',
       ${UI.CARD(dv,row(t,d,`${t.DOW} ${t.dd}`,true)+row(d,t,`${d.DOW} ${d.dd} ${d.rel===1?'tomorrow':'in '+d.rel+' days'}`,false,true),{bg:C.s2,mt:14,pt:0,pb:0,attr:'data-blk="trade" data-tile="trade"'})}
       ${UI.LEAD(dv,free?`<span style="display:flex;margin-left:-1.65px">${H.FACTG(14,C.g2)}</span>`:H.MARK(K.mw,10.39,C.g1),'',free?`Every weight stays as planned. ${t.lifts[0].n.replace(' Press','')} ${WK.w(ctx,t.lifts[0].w)} moves to ${d.DOWL}.`:`I keep every weight as planned. ${t.lifts[0].n.replace(' Press','')} ${WK.w(ctx,t.lifts[0].w)} waits for ${d.DOWL}.`,{c:C.g1,mt:12})}`;
     return UI.SHEET(dv,{id:'move',title:`Do ${d.name} today?`,right:'Cancel',body,foot:UI.REDKEY(dv,'MOVE TO TODAY',{tap:'confirm'})})},
-  on:{confirm(el,ctx,a){BRUUT.closeAll();ctx.home.move(a.day)}}});
+  /* pages-v2: the key turns into "✓ Moved" for a beat (src/motion.js), then the sheet goes and Home moves to today */
+  on:{confirm(el,ctx,a){if(el.dataset.morphed)return;const go=()=>{BRUUT.closeAll();ctx.home.move(a.day)};if(window.MOTION)MOTION.morph(el,{label:'MOVED',hold:360}).then(go);else go()}}});
 })(typeof window!=='undefined'?window:globalThis);
 
 /* ---- src/pg-edit.js ---- */
@@ -1652,7 +1772,7 @@ const H=root.HOME,PD=root.PDB,K=root.BKIT,C=H.C,F=H.F,U=H.U,TN=H.TN,fmt=H.fmt,MX
 const {HY,HEART,PLUS,MINUS,NKEY,SEG,GREEN,gk}=K;
 function SHEET(dv,key,title,right,body){const m=MX(dv),G=m.G;
   return HY(`<div data-grab data-tap="p:sheetgrab" data-hit="44" style="position:relative;height:20px;display:flex;justify-content:center;padding-top:8px;box-sizing:border-box"><span style="position:absolute;left:25%;right:25%;top:-12px;bottom:-12px"></span><span style="width:36px;height:5px;border-radius:3px;background:${C.g3}"></span></div>
-   <div data-blk="shead" style="margin:0 ${G}px;height:40px;display:flex;align-items:center;justify-content:space-between"><span data-stitle style="font:600 17px/22px ${F};letter-spacing:-.01em;color:${C.t};white-space:nowrap">${title}</span><span data-tap="${right==='Done'?'p:sheetdone':'p:sheetcancel'}" data-btn="sright" data-hit="44" style="position:relative;font:600 15px/20px ${F};color:${right==='Done'?C.t:C.g1}"><span style="position:absolute;inset:-12px -12px"></span>${right}</span></div>
+   <div data-blk="shead" style="margin:0 ${G}px;height:40px;display:flex;align-items:center;justify-content:space-between"><span data-stitle style="font:600 17px/22px ${F};letter-spacing:-.01em;color:${C.t};white-space:nowrap">${title}</span><span data-tap="${right==='Done'?'p:sheetdone':'p:sheetcancel'}" data-btn="sright" data-hit="44" style="position:relative;font:600 15px/20px ${F};color:${right==='Done'?C.t:C.g1}"><span style="position:absolute;inset:-12px -12px"></span><span data-klabel>${right}</span></span></div>
    <div data-sbody style="padding:0 ${G}px ${Math.max(dv.sb||0,12)+(dv.se?8:10)}px">${body}</div>`)}
 /* − number + : 48 pt round keys either side of an Unbounded number */
 const ROUND=(g,tap,attr='')=>`<div data-btn="round" data-tap="${tap}" ${attr} style="width:48px;height:48px;border-radius:50%;background:${C.s2};color:${C.t};display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2}">${g}</div>`;
@@ -1663,7 +1783,7 @@ const GROUP=rows=>`<div data-group style="border-radius:16px;background:${C.s2};
 const GROW=({l1,l2='',right='',tap='',h=56})=>`<div data-grow ${tap?`data-tap="${tap}"`:''} style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:${h}px;@HAIR@"><div style="min-width:0;padding:8px 0"><div style="font:600 15px/20px ${F};color:${C.t}">${l1}</div>${l2?`<div style="font:500 13px/18px ${F};color:${C.g2}">${l2}</div>`:''}</div><div style="display:flex;align-items:center;gap:6px;flex:none;font:500 15px/20px ${F};color:${C.g1};white-space:nowrap;${TN}">${right}</div></div>`;
 const TOG=(on,tap)=>`<div data-tap="${tap}" data-toggle="${on?1:0}" data-hit="44" style="position:relative;width:51px;height:31px;border-radius:16px;background:${on?C.green:C.track};box-shadow:inset 0 0 0 1px ${on?'transparent':C.rim2};flex:none;transition:background .2s"><span style="position:absolute;inset:-7px -4px"></span><span style="position:absolute;top:2px;left:${on?22:2}px;width:27px;height:27px;border-radius:50%;background:#F2F5F7;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .2s cubic-bezier(.2,.9,.3,1)"></span></div>`;
 /* the red key: Start's sibling, for the one thing a sheet saves */
-const RKEY=(label,tap,{h=54,off=false}={})=>`<div data-start="1" data-btn="save" data-tap="${off?'p:noop':tap}" style="height:${h}px;border-radius:${h/2}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;font:800 17px/1 ${F};letter-spacing:.12em;padding-right:1.4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.35);${off?'opacity:.32;':''}"><span style="margin-right:-.12em;position:relative;top:.7px;text-transform:uppercase;${TN}">${label}</span></div>`;
+const RKEY=(label,tap,{h=54,off=false}={})=>`<div data-start="1" data-btn="save" data-tap="${off?'p:noop':tap}" style="height:${h}px;border-radius:${h/2}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;font:800 17px/1 ${F};letter-spacing:.12em;padding-right:1.4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14),0 1px 2px rgba(0,0,0,.35);${off?'opacity:.32;':''}"><span data-klabel style="margin-right:-.12em;position:relative;top:.7px;text-transform:uppercase;${TN}">${label}</span></div>`;
 const TKEY=(label,tap,c=C.g1)=>`<div data-key="1" data-tap="${tap}" data-hit="44" style="position:relative;height:44px;display:grid;place-items:center;font:600 15px/20px ${F};color:${c};white-space:nowrap;${TN}"><span data-klabel>${label}</span></div>`;
 const SCAP=(html,{c=C.g2,al='left',mt=8}={})=>`<div data-scap style="margin-top:${mt}px;font:500 13px/18px ${F};color:${c};text-align:${al};${TN}">${html}</div>`;
 const CHIPS=(items,tap)=>`<div data-chips style="display:flex;gap:6px">${items.map(([v,l,on])=>`<div data-tap="${tap}" data-v="${v}" data-chipkey="${on?1:0}" data-hit="44" style="position:relative;flex:1;min-width:0;height:40px;border-radius:20px;display:grid;place-items:center;font:700 13px/1 ${F};white-space:nowrap;${TN};${on?`background:${C.blue};color:${C.ink};box-shadow:inset 0 1px 0 rgba(255,255,255,.30)`:`background:${C.s2};color:${C.t};box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2}`}"><span style="position:absolute;inset:-2px 0"></span>${l}</div>`).join('')}</div>`;
@@ -1710,23 +1830,43 @@ function S_WATEREDIT(dv,S){const w=S.water,u=w.unit,d=S.sheet.d,e=w.entries.find
   return SHEET(dv,'wateredit','Edit drink','Cancel',body)}
 /* ---------------- Body: log or edit a weigh-in ---------------- */
 const BKSP=`<svg width="26" height="20" viewBox="0 0 26 20" style="display:block"><path d="M9.2 2.2h12.6a2.2 2.2 0 0 1 2.2 2.2v11.2a2.2 2.2 0 0 1-2.2 2.2H9.2L2.4 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.6 7l6 6M18.6 7l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-function S_WEIGHIN(dv,S){const b=S.body,u=b.unit,BU=PD.BU,d=S.sheet.d,edit=!!d.id,se=dv.se,kh=se?44:50;
-  const v=parseFloat(d.text),lb=isFinite(v)?BU.toLb(v,u):null,ok=lb!=null&&lb>=44.1&&lb<=881.8;
-  /* the entry before this one, for the one neutral sentence under the number */
+/* pages-v2 · the weigh-in is set on a ruler: drag it (it coasts when flicked and stops on a tenth), and the number rolls digit by
+   digit while the line under it compares with the weigh-in before, live. Tap the number to type it exactly (B's keypad, as before);
+   tap it again for the ruler. Save presses in and turns into "✓ Saved" before the sheet closes (src/motion.js, motion.md).
+   The comparison is neutral: grey words, an arrow for the direction, no colour for up or down (green is only "done", on the key). */
+const ARROW=(dir,c=C.g1)=>dir?`<svg width="10" height="12" viewBox="0 0 10 12" style="display:block;flex:none"><path d="${dir<0?'M5 1.5v8.4M1.6 6.6L5 10l3.4-3.4':'M5 10.5V2.1M1.6 5.4L5 2l3.4 3.4'}" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`:'';
+/* the line under the number: {html, dir} for a draft text */
+function WEIGHLINE(S,text){const b=S.body,u=b.unit,BU=PD.BU,d=S.sheet.d,edit=!!d.id;
+  const v=parseFloat(text),lb=isFinite(v)?BU.toLb(v,u):null,ok=lb!=null&&lb>=44.1&&lb<=881.8;
   const ent=b.entries.slice().sort((x,y)=>y.k-x.k||y.min-x.min),self=edit?ent.find(e=>e.id===d.id):null,prev=edit?ent[ent.indexOf(self)+1]:ent[0];
-  let line;if(!d.text)line='Type your weight';else if(!ok)line=`Between ${u==='kg'?'20 and 400 kg':'45 and 881 lb'}`;else if(!prev)line='Your first weigh-in';
-    else {const diff=Math.round((BU.v(lb,u)-BU.v(prev.lb,u))*10)/10,when=prev.k===S.today?'this morning':prev.k===S.today-1?'yesterday':`${PD.DOW[PD.dateOfK(prev.k).dow]}, ${PD.dlabel(prev.k)}`;
-      line=diff===0?`Same as ${when}`:`<span style="color:${C.t};font-weight:600">${Math.abs(diff).toFixed(1)} ${u}</span> ${diff<0?'under':'over'} ${when}`}
+  if(!text)return {html:'Type your weight',dir:0,ok};if(!ok)return {html:`Between ${u==='kg'?'20 and 400 kg':'45 and 881 lb'}`,dir:0,ok};if(!prev)return {html:'Your first weigh-in',dir:0,ok};
+  const diff=Math.round((BU.v(lb,u)-BU.v(prev.lb,u))*10)/10,when=prev.k===S.today?'this morning':prev.k===S.today-1?'yesterday':`${PD.DOW[PD.dateOfK(prev.k).dow]}, ${PD.dlabel(prev.k)}`;
+  return {html:diff===0?`Same as ${when}`:`<span style="color:${C.t};font-weight:600">${Math.abs(diff).toFixed(1)} ${u}</span> ${diff<0?'under':'over'} ${when}`,dir:Math.sign(diff),ok}}
+const WCHIP=(L)=>`${ARROW(L.dir)}<span data-wline style="${TN}">${L.html}</span>`;
+function S_WEIGHIN(dv,S){const b=S.body,u=b.unit,BU=PD.BU,d=S.sheet.d,edit=!!d.id,se=dv.se,kh=se?44:50,pad=!!d.pad;
+  const L=WEIGHLINE(S,d.text),ok=L.ok;
   const key=(k,html)=>`<div data-tap="p:pad" data-v="${k}" data-padkey="${k}" style="height:${kh}px;border-radius:14px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top};display:grid;place-items:center;font:700 ${se?17:22}px/1 ${U};letter-spacing:-.02em;color:${C.t};${TN}">${html||k}</div>`;
+  const self=edit?b.entries.find(e=>e.id===d.id):null;
   const when=edit?`${PD.relDay(self.k,S.today)}, ${PD.fmtTime(self.min)}`:`Today, ${PD.fmtTime(S.nowMin)}`;
-  const body=`${STEPPER(dv,{num:`<span data-draft style="display:inline-flex;align-items:baseline">${SN(`${d.text||'0'}`,u)}</span>`,sub:line,tapm:'p:nudge:-0.1',tapp:'p:nudge:0.1',lm:`<span style="font:700 13px/1 ${F};${TN}">−0.1</span>`,lp:`<span style="font:700 13px/1 ${F};${TN}">+0.1</span>`})}
-   <div style="margin-top:${se?6:10}px">${GROUP([GROW({l1:'When',right:`${when}${CHEV(10,C.g2)}`,tap:'p:when',h:se?44:48})])}</div>
-   <div data-pad style="margin-top:${se?8:10}px;display:grid;grid-template-columns:repeat(3,1fr);gap:${se?6:8}px">${['1','2','3','4','5','6','7','8','9'].map(k=>key(k)).join('')}${key('.','.')}${key('0')}${key('del',`<span style="color:${C.g1};display:flex">${BKSP}</span>`)}</div>
+  const NS=se?44:54;
+  /* the number: Unbounded 54 (44 on the small phone), the unit at 17; tapping it switches ruler ↔ keypad */
+  const numb=`<div data-wnum data-tap="p:wkeypad" data-btn="wnum" role="button" aria-label="${pad?'Use the ruler':'Type the weight'}" style="position:relative;height:${se?52:62}px;display:flex;align-items:baseline;justify-content:center;gap:8px;margin-top:${se?0:4}px">
+     <span style="position:absolute;inset:-6px 40px"></span>
+     <span data-draft style="display:inline-flex;align-items:baseline;font:700 ${NS}px/1 ${U};letter-spacing:-.04em;color:${d.text?C.t:C.g3};${TN}">${MO()?MO().rollMarkup(d.text||'0'):(d.text||'0')}</span>${pad?'<span data-caret></span>':''}<span style="font:600 17px/1 ${F};color:${C.g2}">${u}</span></div>`;
+  const chip=`<div style="display:flex;justify-content:center;margin-top:${se?4:6}px"><span data-wchip style="height:28px;padding:0 12px;border-radius:14px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2};display:inline-flex;align-items:center;gap:6px;font:500 13px/18px ${F};color:${C.g1};white-space:nowrap">${WCHIP(L)}</span></div>`;
+  const dial=`<div data-dial role="slider" tabindex="0" aria-label="Weight" aria-valuemin="${u==='kg'?20:45}" aria-valuemax="${u==='kg'?400:881}" aria-valuenow="${d.text||''}" aria-valuetext="${d.text||'none'} ${u}" style="position:relative;margin-top:${se?10:14}px;height:${se?68:76}px;border-radius:18px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2};overflow:hidden">
+     <canvas data-dialc style="position:absolute;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(90deg,transparent 0,#000 20%,#000 80%,transparent 100%);mask:linear-gradient(90deg,transparent 0,#000 20%,#000 80%,transparent 100%)"></canvas>
+     <span data-needle style="position:absolute;left:50%;top:${se?7:8}px;width:3px;height:${se?36:40}px;margin-left:-1.5px;border-radius:1.5px;background:${C.t};box-shadow:0 0 0 2px ${C.s2}"></span></div>
+   <div style="margin-top:${se?6:8}px;text-align:center;font:500 13px/18px ${F};color:${C.g2}">Drag the ruler, or tap the number to type it</div>`;
+  const keys=`<div data-pad style="margin-top:${se?8:12}px;display:grid;grid-template-columns:repeat(3,1fr);gap:${se?6:8}px">${['1','2','3','4','5','6','7','8','9'].map(k=>key(k)).join('')}${key('.','.')}${key('0')}${key('del',`<span style="color:${C.g1};display:flex">${BKSP}</span>`)}</div>`;
+  const body=`${numb}${chip}<div data-wmode="${pad?'pad':'dial'}">${pad?keys:dial}</div>
+   <div style="margin-top:${se?8:12}px">${GROUP([GROW({l1:'When',right:`${when}${CHEV(10,C.g2)}`,tap:'p:when',h:se?44:48})])}</div>
    ${d.confirm?`<div style="margin-top:${se?8:12}px;text-align:center;font:500 13px/18px ${F};color:${C.g1}">Delete this weigh-in?${b.healthWrite?' Its copy in Apple Health goes too.':''}</div>
      <div style="margin-top:8px;display:flex;gap:8px">${NKEY('Keep it',{tap:'p:weighkeep',h:se?46:50})}${NKEY('Delete',{tap:'p:weighdelete',h:se?46:50,c:C.redT})}</div>`
-   :`<div style="margin-top:${se?8:12}px">${RKEY('Save',edit?'p:weighsave':'p:weighsave',{off:!ok,h:se?48:54})}</div>
+   :`<div style="margin-top:${se?8:12}px">${RKEY('Save','p:weighsave',{off:!ok,h:se?48:54})}</div>
      ${edit?TKEY('Delete weigh-in','p:weighconfirm',C.redT):SCAP(b.healthWrite?`<span style="display:inline-flex;align-items:center;gap:5px">${HEART(11,C.g2)}Also saved to Apple Health</span>`:'Kept in BRUUT',{al:'center',mt:se?8:10})}`}`;
   return SHEET(dv,'weighin',edit?'Edit weigh-in':'Log weigh-in','Cancel',body)}
+const MO=()=>root.MOTION;
 /* ---------------- Body: the optional goal ---------------- */
 function S_BODYGOAL(dv,S){const b=S.body,u=b.unit,BU=PD.BU,f=K.bodyFacts(S),d=S.sheet.d,g=b.goal!=null?b.goal:d.goal,has=b.goal!=null;
   let rel='';if(f.trend!=null){const diff=Math.round((BU.v(g,u)-BU.v(f.trend,u))*10)/10;rel=Math.abs(diff)<(u==='kg'?.25:.55)?`At your average (${BU.one(f.trend,u)})`:`${Math.abs(diff).toFixed(1)} ${u} ${diff<0?'under':'over'} your average (${BU.one(f.trend,u)})`}
@@ -1766,7 +1906,7 @@ function S_TRENDINFO(dv,S){const u=S.body.unit,pt=(n,t)=>`<div style="display:fl
    <div style="margin-top:12px">${GROUP([pt(1,'Weigh-ins on the same day count as one, their mean.'),pt(2,'Each day moves the average a tenth of the way to that day’s weigh-in. After a gap, the next weigh-in counts for more.'),pt(3,'The bold line is the average; the thin line is what the scale said. Changes on this page compare the average, never two single weigh-ins.')])}</div>
    ${SCAP('A few weigh-ins make a rough average; most mornings make a good one.')}`;
   return SHEET(dv,'trendinfo','How the average works','Done',body)}
-root.BSHEETS={trendinfo:S_TRENDINFO,stepgoal:S_STEPGOAL,watergoal:S_WATERGOAL,wateradd:S_WATERADD,wateredit:S_WATEREDIT,weighin:S_WEIGHIN,bodygoal:S_BODYGOAL,health:S_HEALTH,healthentry:S_HEALTHENTRY};
+root.BSHEETS={trendinfo:S_TRENDINFO,stepgoal:S_STEPGOAL,watergoal:S_WATERGOAL,wateradd:S_WATERADD,wateredit:S_WATEREDIT,weighin:S_WEIGHIN,bodygoal:S_BODYGOAL,health:S_HEALTH,healthentry:S_HEALTHENTRY,WEIGHLINE,WCHIP};
 })(typeof window!=='undefined'?window:globalThis);
 
 /* ---- src/c-data.js ---- */
@@ -2212,12 +2352,13 @@ function P_HISTORY(dv,p,scn){const m=PM(dv),st=p.state||'default',first=st==='fi
       const lab=c.dd===1||(ri===0&&c.dow===0&&view==='month'&&out)?`${c.mo} ${c.dd}`:c.dd;
       return `<span data-btn="day" data-act="set" data-k="dsel" data-v="${c.o}" data-hit="44" style="width:${pitch.toFixed(2)}px;display:flex;flex-direction:column;align-items:center;gap:${dv.se?2:6}px">${calCell(dv,c,{on,dim:out||!hit&&f!=='all',size})}<span style="font:${on||td?700:500} ${String(lab).length>2?11:13}px/${dv.se?14:16}px ${F};color:${td?C.redT:on?C.t:C.g2};opacity:${out?.4:1};white-space:nowrap;${TN}">${lab}</span></span>`}).join('')}</div>`).join('');
   const chips=fOpen?`<div data-chips style="display:flex;gap:5px;margin-top:10px;overflow-x:auto;scrollbar-width:none;margin-right:-${m.pad}px;padding-right:${m.pad}px">${FC.map(([k,l])=>`<span data-btn="chip" data-act="set" data-k="filter" data-v="${k===f?'all':k}" data-hit="44" style="position:relative;height:28px;padding:0 ${dv.se?9:10}px;border-radius:14px;display:flex;align-items:center;gap:5px;font:600 13px/1 ${F};white-space:nowrap;flex:none;${k===f?`background:${C.t};color:${C.ink}`:`background:${C.s2};color:${C.g1};box-shadow:inset 0 1px 0 ${C.top}`}"><span style="position:absolute;inset:-8px -3px"></span>${k==='rec'?RECDOT(7):''}${l}</span>`).join('')}</div>`:'';
-  /* the picked day, docked as the card's foot so it stays with the grid */
+  /* the picked day, under the grid. pages-v2 (D2): its own inset block, 12 in from the card's left, right and bottom (10 on the small
+     phone, where it is also 50 tall so the card still ends on the fold), radius 16; no shared edge or corner with the card, the kit's raised fill and rim */
   const d=day(selO),dn=d.st==='done',rest=d.type==='rest',rel=d.o-today,relT=rel===0?'Today':rel===-1?'Yesterday':rel===1?'Tomorrow':'';
   const l1=rest?'Rest day':d.name||BD.TNAME[d.type],sub=d.st==='none'?'Before your first workout':d.st==='open'?'Not planned yet':rest?`${d.DOW}, ${d.date}`:dn?`${d.DOW}, ${d.date} · ${d.min} min · ${PD.kfmt(d.vol)} lb`:d.st==='missed'?`${d.DOW}, ${d.date} · not logged`:`${d.DOW}, ${d.date} · ${rel===0?(first?'workout 1':`workout ${d.num||82}`):'planned'} · 6 lifts`;
   const act=dn?(d.i!=null?`data-act="open" data-route="workout" data-arg="${ARG({i:d.i})}"`:`data-act="toast" data-msg="This prototype holds full records from Nov 30"`):d.st==='missed'?(d.i!=null?`data-act="aroute" data-aroute="log" data-arg="${ARG({day:d.i})}"`:`data-act="toast" data-msg="Log it now opens the logger"`):rel===0&&!rest?`data-act="home"`:d.st==='plan'?(d.i!=null?`data-act="aroute" data-aroute="workout" data-arg="${ARG({day:d.i})}"`:`data-act="toast" data-msg="Opens the workout preview"`):'';
   const go=dn?'View':d.st==='missed'?'Log it now':rel===0&&!rest?'Open':d.st==='plan'?'Preview':'';
-  const foot=`<div data-blk="dayfoot" data-daysum ${act?`data-btn="daysum" ${act}`:''} style="position:relative;margin:${dv.se?10:12}px -${m.pad}px 0;padding:0 ${m.pad}px;height:${dv.se?56:60}px;display:flex;align-items:center;gap:${(m.TX-(20-20/12)).toFixed(3)}px;background:${C.s2};border-radius:0 0 20px 20px;box-shadow:inset 0 1px 0 ${C.top}">
+  const foot=`<div data-blk="dayfoot" data-daysum ${act?`data-btn="daysum" ${act}`:''} style="position:relative;margin:${dv.se?6:12}px -${m.pad-(dv.se?10:12)}px ${dv.se?10:12}px;padding:0 14px 0 12px;height:${dv.se?50:60}px;display:flex;align-items:center;gap:${dv.se?10:12}px;background:${C.s2};border-radius:16px;box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2}">
       <span style="width:20px;margin-left:${(-20/12).toFixed(3)}px;display:grid;place-items:center;flex:none">${d.st==='none'||d.st==='open'?'':DAYG(d)}</span>
       <span style="flex:1;min-width:0"><span style="display:flex;align-items:baseline;gap:8px"><span style="font:600 15px/20px ${F};color:${d.st==='missed'||rest?C.g1:C.t};white-space:nowrap">${d.st==='none'||d.st==='open'?`${d.DOW}, ${d.date}`:l1}</span>${relT?`<span style="font:700 11px/14px ${F};color:${rel===0?C.redT:C.g2}">${relT}</span>`:''}${d.rec?`<span style="display:inline-flex;align-items:center;gap:5px;min-width:0;font:600 11px/14px ${F};color:${C.gold};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${TN}">${RECDOT(7)}${d.bestTxt||'Record'}</span>`:''}</span>
         <span style="display:block;font:500 13px/18px ${F};color:${C.g2};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${TN}">${sub}</span></span>
@@ -2256,12 +2397,13 @@ function P_WORKOUT(dv,p,scn){const m=PM(dv),st=p.state||'default',unit=p.unit||'
   const coachTxt=st==='short'?'We stopped after three lifts. I count what you did and keep every weight where it was.':d.coach;
   let recFoot='';
   if(bl&&d.rec){const prevW=bl.w-(bl.up||5),now=PD.E1(bl.w,bl.reps[0]),before=PD.E1(prevW,bl.r),more=d.lifts.filter(l=>l.best).length-1;
-    recFoot=`<div data-blk="record" data-btn="share" data-act="toast" data-msg="Shares the record" style="margin:12px -${m.pad}px 0;height:56px;display:flex;align-items:center;padding:0 ${m.pad}px;box-sizing:border-box;border-radius:0 0 20px 20px;background:linear-gradient(180deg,rgba(224,178,90,.17),rgba(224,178,90,.08)),${C.s1};box-shadow:inset 0 1px 0 rgba(240,200,120,.30)">
+    /* pages-v2 (D2): the record is a gold line in the card (a gold hairline on the text column, the medal in the glyph column), not a bar on its edge */
+    recFoot=`<div data-blk="record" data-btn="share" data-act="toast" data-msg="Shares the record" style="position:relative;margin-top:10px;height:56px;display:flex;align-items:center"><span data-hair style="position:absolute;left:${m.TX}px;right:0;top:0;height:1px;background:rgba(224,178,90,.30)"></span>
       <span style="width:${m.TX}px;flex:none;display:flex">${MEDAL(20)}</span>
       <span style="flex:1;min-width:0"><span style="display:block">${EYE(`New best · ${bl.n}${more>0?` · +${more} more`:''}`,C.gold)}</span><span style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="font:700 17px/20px ${U};letter-spacing:-.03em;color:${C.gold};${TN}">${W(bl.w)} × ${bl.reps[0]}</span><span style="font:500 13px/18px ${F};color:${C.g1};${TN}">est. max ${e1u(before,unit)} → ${e1u(now,unit)}</span></span></span>
       <span style="width:44px;height:44px;margin-right:-14px;display:grid;place-items:center;flex:none">${SHAREG(16)}</span></div>`}
   const sum=CARD(dv,'hero',LBL(st==='short'?`Stopped · ${logged} of ${d.lifts.length} lifts`:`Done · ${d.lifts.length} of ${d.lifts.length} lifts`,pv?`vs ${pv.DOW}, ${pv.date}`:'',st==='short'?C.g2:C.green)+stats
-    +COACH(dv,{coach:coachTxt,facts:freeLine,tier,why:false,mt:12})+recFoot,{mt:dv.se?10:14,pb:recFoot?0:m.pad,clip:true,attr:'data-foldline'});
+    +COACH(dv,{coach:coachTxt,facts:freeLine,tier,why:false,mt:12})+recFoot,{mt:dv.se?10:14,pb:recFoot?6:m.pad,clip:true,attr:'data-foldline'});
   /* each lift: a row, its sets on tap */
   const open=p.open!=null&&p.open!=='null'?+p.open:null;
   const rows=d.lifts.map((l,k)=>{const reps=l.reps||[],sk=l.skipped,fullL=reps.length&&reps.every(r=>r>=l.r),isOpen=open===k;
@@ -2352,7 +2494,7 @@ const q=new URLSearchParams(location.search);
    viewport emulation for the boards: vw, vh, st (safe top), sb (safe bottom); st=0&sb=0 is Safari with its toolbars */
 /* next9: K1 (the workout in one card, Start at its foot) is the default; ?card=0|2|3 or the long-press still switch */
 const card0=sessionStorage.getItem('bruut-card9');
-H.setOpt({wr:q.get('wr')||'A',chip:q.get('chip')||'inline',card:+(q.get('card')??card0??1),kstart:q.get('kstart')||'bar',coach:+(q.get('coach')||1),n7:q.get('n7')==='1',
+H.setOpt({wr:q.get('wr')||'A',chip:q.get('chip')||'inline',card:+(q.get('card')??card0??1),coach:+(q.get('coach')||1),n7:q.get('n7')==='1',
   bw:q.get('bw')||'A',k1title:q.get('k1title')||'edge',chipdy:q.get('chipdy')!=null?+q.get('chipdy'):null,chipby:q.get('chipby')!=null?+q.get('chipby'):null,coachTxt:q.get('coachtxt')});
 if(q.get('lifts'))BD.setLifts(+q.get('lifts'));
 const N7=H.OPT.n7;
@@ -2647,12 +2789,16 @@ function open(name,args={},{anim=!still,closeFirst=false}={}){if(closeFirst&&sta
   else {/* a page that keeps the tab bar sits under it, unless a covering page is already open below it */const covered=stack.some(x=>x.kind==='page'&&!x.el.classList.contains('keepnav'));if(covered)el.classList.remove('keepnav');el.style.zIndex=(el.classList.contains('keepnav')?18:26)+depth}
   scr.appendChild(el);stack.push(L);syncOpen();wire(L);hideToast();
   if(!anim){if(L.scrim)L.scrim.style.opacity=1;return L}
+  /* pages-v2: the first blocks rise in a short stagger (src/motion.js); under Reduce Motion pages and sheets cross-fade instead of moving */
+  const M=window.MOTION;if(M&&kind!=='overlay')M.rise(el);
+  if(M&&M.rm()&&kind!=='overlay'){el.style.opacity=0;lspring(1,0,t=>{el.style.opacity=1-t;if(L.scrim)L.scrim.style.opacity=1-t},()=>{el.style.opacity=''},{k:620});return L}
   if(kind==='sheet'){const h=el.getBoundingClientRect().height;el.style.transform=`translate3d(0,${h}px,0)`;lspring(1,0,t=>{el.style.transform=`translate3d(0,${Math.max(0,h*t)}px,0)`;L.scrim.style.opacity=Math.min(1,1-t)},()=>{el.style.transform=''})}
   else if(kind==='overlay'){el.style.opacity=0;lspring(1,0,t=>{el.style.opacity=1-t;L.scrim.style.opacity=1-t;el.style.transform=`scale(${1-.04*t})`},()=>{el.style.transform=''},{k:520})}
   else {const u=under(L);el.style.transform=`translate3d(${W}px,0,0)`;lspring(1,0,t=>{el.style.transform=`translate3d(${W*t}px,0,0)`;u.style.transform=`translate3d(${-W*.24*(1-t)}px,0,0)`;u.style.opacity=.55+.45*t},()=>{el.style.transform='';u.style.transform='';u.style.opacity=''})}
   return L}
 function closeTop({anim=!still,from=0}={}){const L=stack.pop();if(!L)return;syncOpen();const el=L.el,done=()=>{el.remove();if(L.scrim)L.scrim.remove();if(L.onClosed)L.onClosed();const T=stack[stack.length-1];if(T&&T.R&&T.R.onTop)T.R.onTop(T.el,ctx,T.args,T);else if(!T&&ctx.home.onHome)ctx.home.onHome()};
   if(!anim){done();return}
+  if(window.MOTION&&MOTION.rm()&&L.kind!=='overlay'){lspring(0,1,t=>{el.style.opacity=1-t;if(L.scrim)L.scrim.style.opacity=1-t},done,{k:620});return}
   if(L.kind==='sheet'){const h=el.getBoundingClientRect().height;lspring(from,1,t=>{el.style.transform=`translate3d(0,${Math.max(0,h*t)}px,0)`;L.scrim.style.opacity=Math.max(0,1-t)},done,{k:420})}
   else if(L.kind==='overlay'){lspring(0,1,t=>{el.style.opacity=1-t;L.scrim.style.opacity=1-t},done,{k:620})}
   else {stack.push(L);const u=under(L);stack.pop();lspring(from,1,t=>{el.style.transform=`translate3d(${W*t}px,0,0)`;u.style.transform=`translate3d(${-W*.24*(1-t)}px,0,0)`;u.style.opacity=.55+.45*t},()=>{u.style.transform='';u.style.opacity='';done()},{k:420})}}
@@ -2714,8 +2860,8 @@ function addWater(btn){if(window.BNAV&&sel===TODAY){BNAV.addWater(null,{btn});re
   toast(`Added ${pend} oz · ${water[i]} of 96`,'Undo',()=>{water[i]-=pend;pend=0;redrawWater(i,false);hideToast()})}
 function redrawWater(i,fillNew){const tile=slots[1].querySelector('[data-tile="water"]');if(!tile)return;const d=dayAt(i);
   const tmp=document.createElement('div');tmp.innerHTML=H.T_WATER(dv,{v:d.water});const nt=tmp.firstElementChild;tile.replaceWith(nt);
-  const k=Math.floor(d.water/12)-1;const segs=nt.querySelectorAll('[data-segs]>div');if(fillNew&&segs[k])segs[k].animate([{transform:'scaleX(.2)',opacity:.4},{transform:'scaleX(1)',opacity:1}],{duration:320,easing:'cubic-bezier(.2,.9,.3,1)'});
-  const wv=nt.querySelector('[data-wv]');if(wv)wv.animate([{transform:'translateY(4px)',opacity:.3},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'})}
+  /* pages-v2: the number rolls and the new segment fills from its left end (src/motion.js) */
+  const k=Math.floor(d.water/12)-1;const segs=nt.querySelectorAll('[data-segs]>div');if(fillNew&&segs[k])MOTION.fill(segs[k]);MOTION.rollTile(tile,nt)}
 /* merged · the toast (agent B's report: on Home it sat over the lower half of the Steps and Water tiles for 4 s, and a tap there landed on it).
    Now it is compact (32 tall) and rests 8 above the nav. It never covers the nav, Home's Steps and Water tiles, Home's day key (Start …),
    or the card that was just tapped: if any of those is in its place, it drops in under the status bar instead. */
@@ -2799,8 +2945,10 @@ function fit(el){if(q.get('pfit')==='0')return {};const sc=el.querySelector('[da
   fx.gaps=blocks.map(b=>b.i===0?g0:b.i===1?g1:e);
   el.dataset.fold=`${Math.round(best.L.y)}+${Math.round(best.slack)}`;return fx}
 function renderPage(pg,refit=false){const sc0=pg.el.querySelector('[data-pscroll]'),y=sc0?sc0.scrollTop:0;
+  /* pages-v2: the headline number rolls when it changes (src/motion.js) */const M=window.MOTION,n0=M&&M.numEl(pg.el.querySelector('[data-blk="hero"]')),old=n0?n0.textContent:null;
   if(refit||!pg.fx){pg.el.innerHTML=PG[pg.name](dv,S,{});pg.fx=fit(pg.el)}
-  pg.el.innerHTML=PG[pg.name](dv,S,pg.fx);const sc=pg.el.querySelector('[data-pscroll]');if(sc&&y)sc.scrollTop=y;pg.el.classList.toggle('scrolled',!!(sc&&sc.scrollTop>4))}
+  const html=PG[pg.name](dv,S,pg.fx),key=html.replace(/(id="|url\(#|href="#)[\w-]+/g,'$1');if(!refit&&key===pg.html)return;pg.html=key;pg.el.innerHTML=html;   /* the same page again (gradient ids aside): keep it, so a roll in progress finishes */
+  if(old!=null)M.rollFrom(M.numEl(pg.el.querySelector('[data-blk="hero"]')),old);const sc=pg.el.querySelector('[data-pscroll]');if(sc&&y)sc.scrollTop=y;pg.el.classList.toggle('scrolled',!!(sc&&sc.scrollTop>4))}
 /* B's layers in the one stack */
 const bPages=()=>BRUUT().stack.filter(L=>L.bpg).map(L=>L.bpg);
 const topPage=()=>{const s=BRUUT().stack;for(let i=s.length-1;i>=0;i--)if(s[i].bpg)return s[i].bpg;return null};
@@ -2814,27 +2962,28 @@ function draftFor(key,d={}){const w=S.water,b=S.body,u=w.unit;
   if(key==='wateredit'){const e=w.entries.find(x=>x.id===d.id)||w.entries[w.entries.length-1];return {id:e.id,amt:u==='oz'?Math.round(e.ml/OZ):Math.round(e.ml/10)*10}}
   if(key==='weighin'){const ent=b.entries.slice().sort((x,y)=>y.k-x.k||y.min-x.min),e=d.id?b.entries.find(x=>x.id===d.id):ent[0];let t=e?BU.one(e.lb,b.unit):'';if(t.endsWith('.0'))t=t.slice(0,-2);return {id:d.id||null,text:d.text!=null?d.text:t,fresh:d.text==null,confirm:!!d.confirm}}
   if(key==='bodygoal'){const f=K.bodyFacts(S);return {goal:f.trend!=null?(b.unit==='kg'?Math.round(f.trend*PD.KG*2)/2/PD.KG:Math.round(f.trend)):170}}
+  if(key==='stepgoal')return {...d,start:goalSig('stepgoal')};if(key==='watergoal')return {...d,start:goalSig('watergoal')};
   if(key==='health'){const t=topPage();return {page:d.page||(t?({steps:'steps',water:'water',body:'body',weighins:'body'})[t.name]:'steps')}}
   return {...d}}
+const goalSig=k=>k==='stepgoal'?JSON.stringify([S.steps.floor,S.steps.todayGoal,S.steps.legs,S.steps.paused]):JSON.stringify([S.water.goalMl,S.water.glassMl,S.water.unit,S.water.health]);
 function openSheet(key,d={}){if(!SH[key])return;if(sheetL())BRUUT().close({anim:false});BRUUT().open('b-sheet',{key,d})}
-function renderSheet(){const L=sheetL();if(L&&S.sheet)L.el.innerHTML=SH[S.sheet.key](dv,S)}
+function renderSheet(){const L=sheetL();if(L&&S.sheet){L.el.innerHTML=SH[S.sheet.key](dv,S);if(S.sheet.key==='weighin')WG.mount(L.el)}}
 function closeSheet(){if(!S.sheet)return;S.sheet=null;if(sheetL())BRUUT().close()}
 
 /* ---------- Home stays in step ---------- */
 function syncHome(){const f=K.waterFacts(S),oz=Math.round(f.total/OZ);P.water[P.TODAY]=oz;if(P.sel!==P.TODAY)return;const slot=P.slots[1];if(!slot)return;
-  const swap=(sel,html)=>{const o=slot.querySelector(sel);if(!o||!html)return;const t=document.createElement('div');t.innerHTML=html;o.replaceWith(t.firstElementChild)};
+  const swap=(sel,html)=>{const o=slot.querySelector(sel);if(!o||!html)return;const t=document.createElement('div');t.innerHTML=html;const n=t.firstElementChild;o.replaceWith(n);if(window.MOTION)MOTION.rollTile(o,n)};
   if(f.has)swap('[data-tile="water"]',f.u==='oz'?H.T_WATER(dv,{v:oz,goal:Math.round(f.goal/OZ),glass:Math.round(S.water.glassMl/OZ)}):H.T_WATER(dv,{v:Math.round(f.total),goal:Math.round(f.goal),glass:Math.round(S.water.glassMl/10)*10,unit:'ml'}));
   const sf=K.stepFacts(S);swap('[data-tile="steps"]',S.steps.health!=='on'?H.T_STEPS(dv,{state:'nohealth'}):H.T_STEPS(dv,{v:sf.count,goal:sf.goal||S.steps.floor}));
-  const bf=K.bodyFacts(S),bt=document.querySelector('[data-tile="bodyweight"] [data-numrow] span span');if(bt&&bf.trend!=null)bt.textContent=BU.one(bf.trend,S.body.unit)}
+  const bf=K.bodyFacts(S),bt=document.querySelector('[data-tile="bodyweight"] [data-numrow] span span');if(bt&&bf.trend!=null){if(window.MOTION)MOTION.roll(bt,BU.one(bf.trend,S.body.unit));else bt.textContent=BU.one(bf.trend,S.body.unit)}}
 const changed=()=>{renderAllPages();renderSheet();syncHome()};
 
 /* ---------- water ---------- */
 let pendW=[],pendT=null;
 function addWater(ml,{btn=null}={}){const w=S.water;ml=ml||w.glassMl;const e={id:'d'+Date.now()+Math.floor(Math.random()*99),k:S.today,min:S.nowMin,ml};w.entries.push(e);pendW.push(e.id);changed();
   if(btn&&btn.isConnected)P.press(btn);
-  const t=topPage(),EASE='cubic-bezier(.2,.9,.3,1)';if(t&&t.name==='water'){const i=Math.min(K.waterFacts(S).n-1,Math.ceil(K.waterFacts(S).glasses-1e-6)-1),gf=t.el.querySelector(`[data-glass="${i}"] [data-gfill]`);if(gf&&!still)gf.animate([{transform:'translateY(60%)',opacity:.5},{transform:'none',opacity:1}],{duration:320,easing:EASE});
-    const wv=t.el.querySelector('[data-wv]');if(wv&&!still)wv.animate([{transform:'translateY(4px)',opacity:.3},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'})}
-  else {const tile=P.slots[1].querySelector('[data-tile="water"]'),f=K.waterFacts(S),k=Math.floor(f.glasses+1e-6)-1,segs=tile?tile.querySelectorAll('[data-segs]>div'):[];if(segs[k]&&!still)segs[k].animate([{transform:'scaleX(.2)',opacity:.4},{transform:'scaleX(1)',opacity:1}],{duration:320,easing:EASE})}
+  const t=topPage(),EASE='cubic-bezier(.2,.9,.3,1)';if(t&&t.name==='water'){const i=Math.min(K.waterFacts(S).n-1,Math.ceil(K.waterFacts(S).glasses-1e-6)-1),gf=t.el.querySelector(`[data-glass="${i}"] [data-gfill]`);if(gf&&!still)MOTION.fill(gf,{axis:'y'})}   /* pages-v2: the glass fills from its foot; the headline rolls (renderPage) */
+  else {const tile=P.slots[1].querySelector('[data-tile="water"]'),f=K.waterFacts(S),k=Math.floor(f.glasses+1e-6)-1,segs=tile?tile.querySelectorAll('[data-segs]>div'):[];if(segs[k]&&!still)MOTION.fill(segs[k])}   /* pages-v2: the segment fills from its left end; the number rolls (syncHome) */
   const f=K.waterFacts(S),sum=w.entries.filter(x=>pendW.includes(x.id)).reduce((a,b)=>a+b.ml,0);
   P.toast(`Added ${WU.txt(sum,f.u)} · ${f.has?`${WU.head(f.total,f.u)} of ${WU.goal(f.goal,f.u)}`:`${WU.txt(f.total,f.u)} today`}`,'Undo',()=>{w.entries=w.entries.filter(x=>!pendW.includes(x.id));pendW=[];changed();P.hideToast()});
   clearTimeout(pendT);pendT=setTimeout(()=>{pendW=[]},4000)}
@@ -2848,16 +2997,68 @@ function pad(k){const d=S.sheet.d;
   if(k==='.'){if(!d.text.includes('.'))d.text=d.text?d.text+'.':'0.';return}
   const dot=d.text.indexOf('.');if(dot>=0){if(d.text.length-dot>1)return}else{if(d.text==='0'){d.text=k;return}if(d.text.length>=3)return}
   d.text+=k}
-function saveWeigh(){const b=S.body,d=S.sheet.d,v=parseFloat(d.text);if(!isFinite(v))return;const lb=b.unit==='kg'?v/PD.KG:Math.round(v*10)/10;
+function saveWeigh(key){const b=S.body,d=S.sheet.d,v=parseFloat(d.text);if(!isFinite(v)||d.saving)return;const lb=b.unit==='kg'?v/PD.KG:Math.round(v*10)/10;d.saving=true;
   if(d.id){const e=b.entries.find(x=>x.id===d.id);if(e)e.lb=lb}else b.entries.push({id:'n'+Date.now(),k:S.today,min:S.nowMin,lb,src:'bruut'});
-  closeSheet();changed();const f=K.bodyFacts(S);P.toast(`${d.id?'Changed to':'Logged'} ${BU.one(lb,b.unit)} ${b.unit} · average ${BU.one(f.trend,b.unit)}`,'')}
+  const f=K.bodyFacts(S),u=b.unit;
+  if(!window.MOTION||still){closeSheet();changed();P.toast(`${d.id?'Changed to':'Logged'} ${BU.one(lb,u)} ${u} · average ${BU.one(f.trend,u)}`,'');return}
+  /* pages-v2: the key turns into "✓ Saved" and the line under the number becomes the longer view (still neutral); then the sheet
+     closes and the Body weight page and the Home tile roll to the new average */
+  WG.stop();const L=sheetL(),chip=L&&L.el.querySelector('[data-wchip]');
+  if(chip)MOTION.swapText(chip,`<span data-wline style="${H.TN}">${f.c30!=null?`<span style="color:${C.t};font-weight:600">${BU.signed(f.c30,u)} ${u}</span> in 30 days · average ${BU.one(f.trend,u)}`:`Average ${BU.one(f.trend,u)} ${u}`}</span>`);
+  MOTION.morph(key,{label:'Saved'}).then(()=>{if(S.sheet&&S.sheet.d===d){closeSheet();changed()}})}
+/* a settings sheet's Done: when something changed, the word turns into "✓ Saved" (green) for a beat, then the sheet closes */
+function doneSheet(t){const sh=S.sheet;if(t&&window.MOTION&&!still&&sh&&sh.d&&sh.d.start!=null&&sh.d.start!==goalSig(sh.key)){if(sh.d.saving)return;sh.d.saving=true;
+    MOTION.morph(t,{label:'Saved',bg:null,fg:C.green,hold:380,align:'end'}).then(()=>{if(S.sheet===sh)closeSheet()});return}
+  closeSheet()}
+
+/* ---------- pages-v2 · the weigh-in ruler ----------
+   0.1 lb (or kg) a tick, 9 pt apart (8 on the small phone); a major tick and its figure every 1, a half tick every 0.5. The needle is
+   fixed in the middle. Drag: the ruler follows the finger 1:1 (rubber-banded past 45–881 lb / 20–400 kg). Release: with speed it coasts
+   (exponential decay at 0.995 a ms, between UIScrollView's normal .998 and fast .99) to the tick nearest its natural stop and lands on it exactly; without
+   speed it snaps to the nearest tick on a critically damped spring (response 0.30 s): no overshoot either way. A touch catches it.
+   Every tick crossed rolls the number and rewrites the line under it (and on the phone would tick the selection haptic). */
+const WG={el:null,dial:null,cv:null,g:null,t:0,q:null,halt:null,drag:null,
+  stop(){if(this.halt){this.halt();this.halt=null}},
+  range(){return S.body.unit==='kg'?[200,4000]:[450,8810]},
+  mount(el){this.stop();this.el=el;const dial=el.querySelector('[data-dial]');this.dial=dial;if(!dial)return;const d=S.sheet.d;
+    const [lo,hi]=this.range(),v=parseFloat(d.text);this.t=isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v*10))):(S.body.unit==='kg'?800:1800);this.q=Math.round(this.t);this.sp=dv.se?8:9;
+    const cv=dial.querySelector('canvas'),r=dial.getBoundingClientRect(),dpr=Math.min(3,window.devicePixelRatio||1);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);this.cv=cv;this.W=r.width;this.H=r.height;this.g=cv.getContext('2d');this.g.setTransform(dpr,0,0,dpr,0,0);this.draw();
+    if(dial._wired)return;dial._wired=1;
+    dial.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(S.sheet&&S.sheet.d.saving)return;this.stop();try{dial.setPointerCapture(e.pointerId)}catch{}
+      this.drag={id:e.pointerId,x0:e.clientX,t0:this.t,pts:[[e.clientX,performance.now()]]}});
+    dial.addEventListener('pointermove',e=>{const g=this.drag;if(!g||e.pointerId!==g.id)return;e.stopPropagation();e.preventDefault();const [lo,hi]=this.range();
+      const raw=g.t0-(e.clientX-g.x0)/this.sp,tt=raw<lo?lo-(lo-raw)*.35:raw>hi?hi+(raw-hi)*.35:raw;g.pts.push([e.clientX,performance.now()]);if(g.pts.length>8)g.pts.shift();this.set(tt)});
+    const up=e=>{const g=this.drag;if(!g||e.pointerId!==g.id)return;e.stopPropagation();this.drag=null;this.release(g)};
+    dial.addEventListener('pointerup',up);dial.addEventListener('pointercancel',up);
+    dial.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+    dial.addEventListener('keydown',e=>{const k=e.key,st=e.shiftKey?10:1;if(k==='ArrowLeft'||k==='ArrowDown'||k==='ArrowRight'||k==='ArrowUp'){e.preventDefault();this.stop();const [lo,hi]=this.range();
+      const to=Math.max(lo,Math.min(hi,Math.round(this.t)+(k==='ArrowLeft'||k==='ArrowDown'?-st:st)));this.halt=MOTION.spring(this.t,to,0,x=>this.set(x),null)}})},
+  release(g){const [lo,hi]=this.range(),now=performance.now(),p=g.pts.filter(x=>now-x[1]<100),a=p[0],b=p[p.length-1];
+    let vx=a&&b&&b[1]-a[1]>8&&now-b[1]<60?(b[0]-a[0])/(b[1]-a[1]):0;   /* px per ms; a finger that paused has no speed */
+    const vt=-vx/this.sp*1000;   /* ticks per second */
+    if(this.t<lo||this.t>hi||Math.abs(vx)<.08){const to=Math.max(lo,Math.min(hi,Math.round(this.t)));this.halt=MOTION.spring(this.t,to,Math.abs(vt)<5000?vt:0,x=>this.set(x),()=>this.halt=null);return}
+    const r=MOTION.SPR.decay,proj=this.t+(-vx*r/(1-r))/this.sp,to=Math.max(lo,Math.min(hi,Math.round(proj)));
+    this.halt=(to-this.t)*vt>0?MOTION.coast(this.t,to,vt,x=>this.set(x),()=>this.halt=null):MOTION.spring(this.t,to,0,x=>this.set(x),()=>this.halt=null)},
+  set(t){this.t=t;this.draw();const [lo,hi]=this.range(),q=Math.max(lo,Math.min(hi,Math.round(t)));if(q!==this.q){const dir=Math.sign(q-this.q);this.q=q;this.value(q,dir)}},
+  value(q,dir){if(!S.sheet||S.sheet.key!=='weighin'||!this.el)return;const d=S.sheet.d;d.text=(q/10).toFixed(1);d.fresh=false;weighUI(this.el,dir)},
+  draw(){const g=this.g;if(!g)return;const W=this.W,Hh=this.H,sp=this.sp,cx=W/2,t=this.t,se=dv.se,[lo,hi]=this.range();g.clearRect(0,0,W,Hh);
+    const n=Math.ceil(cx/sp)+2,y0=se?10:12;g.textAlign='center';g.textBaseline='alphabetic';g.font=`600 11px ${getComputedStyle(document.body).getPropertyValue('--tf')||'sans-serif'}`;
+    for(let i=Math.floor(t)-n;i<=Math.ceil(t)+n;i++){if(i<lo||i>hi)continue;const x=cx+(i-t)*sp,maj=i%10===0,half=i%5===0;
+      const len=maj?(se?22:24):half?(se?14:16):(se?8:10),wd=maj?2:half?1.5:1.25;g.fillStyle=maj?C.g1:half?C.g2:C.g3;g.fillRect(Math.round((x-wd/2)*2)/2,y0,wd,len);
+      if(maj){g.fillStyle=C.g2;g.fillText(String(i/10),x,Hh-(se?10:12))}}}};
+/* the number, the line under it, the Save key and the slider's value, without redrawing the sheet */
+function weighUI(el,dir){const d=S.sheet.d,ok=SH.WEIGHLINE(S,d.text);const n=el.querySelector('[data-draft]');
+  if(n){n.style.color=d.text?C.t:C.g3;if(window.MOTION)MOTION.roll(n,d.text||'0',{dir:dir||null});else n.textContent=d.text||'0'}
+  const ch=el.querySelector('[data-wchip]');if(ch)ch.innerHTML=SH.WCHIP(ok);
+  const k=el.querySelector('[data-btn="save"]');if(k){k.style.opacity=ok.ok?'':'.32';k.dataset.tap=ok.ok?'p:weighsave':'p:noop'}
+  const dl=el.querySelector('[data-dial]');if(dl){dl.setAttribute('aria-valuenow',d.text||'');dl.setAttribute('aria-valuetext',`${d.text||'none'} ${S.body.unit}`)}}
 
 /* ---------- taps (B's words) ---------- */
 const note=(a,b='not in this prototype')=>P.toast(a,`<span style="color:${C.g2}">${b}</span>`);
 function handle(k,t){const [a,arg]=k.split(':'),st=S.steps,w=S.water,b=S.body,d=S.sheet&&S.sheet.d;
   switch(a){
     case 'back':BRUUT().close();break;case 'open':BRUUT().open(ROUTE[arg]||arg,{});break;case 'noop':break;
-    case 'sheet':openSheet(arg);break;case 'sheetdone':case 'sheetcancel':case 'sheetgrab':closeSheet();break;
+    case 'sheet':openSheet(arg);break;case 'sheetdone':doneSheet(t);break;case 'sheetcancel':case 'sheetgrab':closeSheet();break;
     case 'health':openSheet('health');break;
     case 'connect':st.health='on';changed();P.toast('Apple Health connected','');break;
     case 'openhealth':note('Opens the Health app');break;case 'when':note('Opens the date and time wheels');break;
@@ -2881,16 +3082,22 @@ function handle(k,t){const [a,arg]=k.split(':'),st=S.steps,w=S.water,b=S.body,d=
     case 'waterdelete':deleteDrink(d.id);break;
     case 'bodyrange':b.range=t.dataset.v;b.scrub=null;renderTop();break;
     case 'weighrow':{const en=b.entries.find(x=>x.id===t.dataset.id);if(en)openSheet(en.src==='health'?'healthentry':'weighin',{id:en.id})}break;
-    case 'pad':pad(t.dataset.v);renderSheet();break;
+    case 'pad':{pad(t.dataset.v);const L=sheetL();if(L&&window.MOTION)weighUI(L.el,0);else renderSheet();break}
+    case 'wkeypad':{/* the number: ruler ↔ keypad; typing starts fresh. The sheet's change of height rises on the sheet spring */
+      const L=sheetL();if(!L||d.saving)break;WG.stop();d.pad=!d.pad;if(d.pad)d.fresh=true;else{const v=parseFloat(d.text);if(isFinite(v))d.text=v.toFixed(1)}
+      const h0=L.el.getBoundingClientRect().height;renderSheet();const h1=L.el.getBoundingClientRect().height,mode=L.el.querySelector('[data-wmode]');
+      if(window.MOTION&&!still){if(!MOTION.rm()&&Math.abs(h1-h0)>1)L.el.animate([{transform:`translateY(${h1-h0}px)`},{transform:'none'}],{duration:340,easing:MOTION.EASE.settle});
+        if(mode)mode.animate(MOTION.rm()?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:260,delay:40,easing:MOTION.EASE.settle,fill:'backwards'})}
+      break}
     case 'nudge':{const v=parseFloat(d.text)||0,nv=Math.max(.1,Math.round((v+ +arg)*10)/10);d.text=nv.toFixed(1).replace(/\.0$/,'');d.fresh=false;renderSheet();break}
-    case 'weighsave':saveWeigh();break;case 'weighconfirm':d.confirm=true;renderSheet();break;case 'weighkeep':d.confirm=false;renderSheet();break;
+    case 'weighsave':saveWeigh(t);break;case 'weighconfirm':d.confirm=true;renderSheet();break;case 'weighkeep':d.confirm=false;renderSheet();break;
     case 'weighdelete':{const en=b.entries.find(x=>x.id===d.id);b.entries=b.entries.filter(x=>x.id!==d.id);closeSheet();const t2=topPage();if(t2&&t2.name==='weighins'&&!b.entries.length)BRUUT().close();changed();if(en)P.toast(`Deleted ${BU.one(en.lb,b.unit)} ${b.unit}`,'');break}
     case 'bodygoal':{const step=b.unit==='kg'?+arg/PD.KG:+arg;if(b.goal!=null)b.goal=Math.max(45,Math.min(880,b.goal+step));else d.goal=Math.max(45,Math.min(880,d.goal+step));changed();break}
     case 'bodygoalset':{const f=K.bodyFacts(S);b.goal=d.goal;b.goalStart=f.trend!=null?{k:S.today,lb:Math.round(f.trend*10)/10}:null;changed();break}
     case 'bodygoalclear':{d.goal=b.goal;b.goal=null;changed();break}
     case 'bodyread':b.healthRead=!b.healthRead;changed();break;case 'bodywrite':b.healthWrite=!b.healthWrite;changed();break}}
 function click(e){const t=e.target.closest('[data-tap]');if(!t)return;const k=t.dataset.tap;if(!k.startsWith('p:')||k==='p:scrub'||k==='p:trendscrub')return;
-  if(!still&&(t.dataset.btn||t.dataset.key||t.dataset.padkey||t.dataset.start))P.press(t);handle(k.slice(2),t)}
+  if(!still&&(t.dataset.btn||t.dataset.key||t.dataset.padkey||t.dataset.start)&&!(window.MOTION&&k==='p:weighsave'))P.press(t);handle(k.slice(2),t)}
 
 /* ---------- charts are read with a finger (B's, bound to the page) ---------- */
 function scrubAt(t,x){const r=t.getBoundingClientRect(),fx=Math.max(0,Math.min(.9999,(x-r.left)/r.width));
@@ -2912,9 +3119,13 @@ for(const [route,bname] of Object.entries(BNAME))UI.route(route,{kind:'page',
   onTop(el,ctx,args,L){renderPage(L.bpg)}});
 UI.route('b-sheet',{kind:'sheet',
   render(ctx,{key,d={}}){S.sheet={key,d:draftFor(key,d)};return `<div class="sheet bsheet" data-sheet="${key}" data-sheetlayer="1">${SH[key](dv,S)}</div>`},
-  mount(el,ctx,args,L){L.onClosed=()=>{if(S.sheet&&S.sheet.key===args.key&&!sheetL())S.sheet=null}},
+  mount(el,ctx,args,L){L.onClosed=()=>{if(S.sheet&&S.sheet.key===args.key&&!sheetL())S.sheet=null};if(args.key==='weighin')WG.mount(el)},
   click(e){click(e)}});
-window.BNAV={open:(name,o={})=>BRUUT().open(ROUTE[name]||name,o),sheet:openSheet,closeSheet,addWater,state:S,syncHome,fit,renderSheet,get top(){return topPage()}};
+/* pages-v2 · steps arrive from Apple Health while the app is away: when it comes back (5 s or more), the steps that came in are added
+   to this hour and the Steps tile and page roll to the new count. The prototype has no real Health feed; this stands in for it. */
+function healthSync(n){const st=S.steps;if(st.health!=='on'||!n)return;const h=Math.min(23,Math.floor(S.nowMin/60));st.hours[h]=(st.hours[h]||0)+n;changed()}
+let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){away=Date.now();return}if(!away)return;const sec=(Date.now()-away)/1000;away=0;if(sec>=5)healthSync(Math.min(1200,Math.round(sec*1.1)))});
+window.BNAV={healthSync,WG,open:(name,o={})=>BRUUT().open(ROUTE[name]||name,o),sheet:openSheet,closeSheet,addWater,state:S,syncHome,fit,renderSheet,get top(){return topPage()}};
 /* back on Home: the tiles follow what the pages changed */
 BRUUT().ctx.home.onHome=()=>syncHome();
 syncHome();

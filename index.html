@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#09090A">
-<title>BRUUT · Home, Train, Progress and Health (tabs-v1)</title>
+<title>BRUUT · Home, Train, Progress, Health and Profile (profile-v1)</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="claude:search" content="An interactive phone-sized prototype of a strength-training app, a design mockup with sample data, not a working app. Four tabs: Home, Train (the program, this week, routines, programs, exercises), Progress (volume, workouts per week, main lifts, records) and Health (steps, water, body weight, a maintenance calculator, Apple Health). The workout logger: Start on the home screen grows into the workout: every lift of the day sits on one scrolling page under a pinned header with the duration, volume and sets done. Each lift card has its set table with previous, weight and reps, and every row has its own tick that logs that set in one tap; done sets turn green and a new record turns gold. A rest timer docks at the bottom with minus 15, plus 15, skip, the next set and an undo arrow. Weight and reps open a number pad. A sliders row opens reps and rest for the lift, and a menu offers swap, warm-ups, notes, reorder and skip. Finish asks once, then a summary shows what changes next time for each lift. Dark interface.">
 <!-- BRUUT pages-v3: one motion vocabulary (press · settle · page · sheet · roll · fill · confirm; motion.md), interruptible pages and sheets, Start → workout → Finish, charts drawing in, range morphs, the nav pill. Built on pages-v2: pages-v1 merged + D2 (every key is its own inset object; the record is a line in the list) + the motion vocabulary
@@ -44,6 +44,8 @@ body{--tf:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto
 .pgscroll::-webkit-scrollbar,.shscroll::-webkit-scrollbar{display:none}
 .pgband{position:absolute;left:0;right:0;top:0;z-index:2;pointer-events:none;background:linear-gradient(#09090A 0%,#09090A 70%,rgba(9,9,10,0) 100%);opacity:0;transition:opacity .18s}
 .pg.scrolled .pgband{opacity:1}
+/* profile-v1: the profile pages hold the band solid down to the header's foot, so no row reads through the title */
+.pg[data-page="profile"] .pgband,.pg[data-page^="p-"] .pgband{background:linear-gradient(#09090A 0%,#09090A 90%,rgba(9,9,10,0) 100%)}
 .pgdim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:24}
 .scrim{position:absolute;inset:0;background:rgba(3,3,3,.62);opacity:0;z-index:30;will-change:opacity}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:32;display:flex;flex-direction:column;background:#121213;border-radius:28px 28px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.085),0 -12px 40px rgba(0,0,0,.45);will-change:transform;overflow:hidden}
@@ -335,11 +337,15 @@ const DELTA=(d,txt)=>d>0?BADGE(`${UPI(9,C.green,1.8)}${txt}`,{attr:'data-chip="d
   :BADGE(`<span style="font-weight:800">=</span> ${txt||'same'}`,{...NEUTRAL,attr:'data-chip="delta" data-d="same"',pad:'0 6px'});
 const NEXT=txt=>BADGE(`<span style="color:${C.g1}">Next</span><span style="color:${C.t}">${txt}</span>`,{...NEUTRAL,attr:'data-chip="next"',pad:'0 7px'}).replace('gap:2px','gap:4px').replace('gap:3px','gap:4px');
 /* polish-v1: a coach line may carry chips: {next:170 × 5} (the next target), {up:+5 lb} (up against last time), {same} */
-const CT=s=>String(s||'').replace(/\{next:([^}]+)\}/g,(m,x)=>`<span style="display:inline-flex;vertical-align:-3px">${NEXT(x)}</span>`).replace(/\{up:([^}]+)\}/g,(m,x)=>`<span style="display:inline-flex;vertical-align:-3px">${DELTA(1,x)}</span>`).replace(/\{same\}/g,()=>`<span style="display:inline-flex;vertical-align:-3px">${DELTA(0,'same')}</span>`);
-const CTPLAIN=s=>String(s||'').replace(/\{next:([^}]+)\}/g,'next $1').replace(/\{up:([^}]+)\}/g,'$1').replace(/\{same\}/g,'same');
+/* profile-v1: Home follows the unit switch in the profile (lb is the stored unit; kg rounds to the 1.25 kg a gym can load) */
+const UN=()=>{try{return (root.BRUUT&&root.BRUUT.ctx&&root.BRUUT.ctx.unit)||'lb'}catch(e){return 'lb'}};
+const KGV=lb=>{const v=Math.round(lb*.45359/1.25)*1.25;return String(+v.toFixed(2))};
+const UNTXT=s=>UN()==='kg'?String(s||'').replace(/([+−-]?)(\d+(?:\.\d+)?) ?lb\b/g,(m,sg,n)=>`${sg}${+n<2?String(+(+n*.45359).toFixed(1)):KGV(+n)} kg`):s;
+const CT=s=>String(UNTXT(s)||'').replace(/\{next:([^}]+)\}/g,(m,x)=>`<span style="display:inline-flex;vertical-align:-3px">${NEXT(x)}</span>`).replace(/\{up:([^}]+)\}/g,(m,x)=>`<span style="display:inline-flex;vertical-align:-3px">${DELTA(1,x)}</span>`).replace(/\{same\}/g,()=>`<span style="display:inline-flex;vertical-align:-3px">${DELTA(0,'same')}</span>`);
+const CTPLAIN=s=>String(UNTXT(s)||'').replace(/\{next:([^}]+)\}/g,'next $1').replace(/\{up:([^}]+)\}/g,'$1').replace(/\{same\}/g,'same');
 /* polish-v1 (owner): the Free tier's program is Full Body; Coach runs Push Pull Legs */
 const PROGNAME=scn=>scn&&scn.tier==='free'?'Full Body':'Push Pull Legs';
-const BEST=()=>BADGE(`${MEDAL(11)}Best`,{fg:C.gold,bg:'rgba(232,179,74,.14)',top:'rgba(246,207,106,.22)',attr:'data-chip="best"',pad:OPT.n7?null:'0 5px'});
+const BEST=()=>BADGE(`${MEDAL(11)}Best`,{fg:C.gold,bg:C.s2,top:'transparent',attr:'data-chip="best"',pad:OPT.n7?null:'0 5px'});
 const KEY=(label,{h=48,bg=C.s2,c=C.t,fs=15,ic='',rim=C.rim2,attr='data-key="1"',w='100%',trail='',nudge=0,rad=null,shadow=null}={})=>`<div ${attr} data-tap="key" style="width:${w};height:${h}px;border-radius:${rad||h/2+'px'};background:${bg};color:${c};display:flex;align-items:center;justify-content:center;gap:${trail?6:9}px;font:600 ${fs}px/1 ${F};box-shadow:${shadow||`inset 0 1px 0 ${C.top},inset 0 0 0 1px ${rim}`};box-sizing:border-box;${nudge&&!OPT.n7?(nudge>0?`padding-left:${nudge*2}px`:`padding-right:${-nudge*2}px`):''}">${ic}${label}${trail}</div>`;
 
 /* ======================= header ======================= */
@@ -354,7 +360,7 @@ function HEADER(dv,d,scn,{week=null}={}){const m=MX(dv),G=m.G,se=dv.se;const wk=
       ${se?'':`<div data-l2 style="font:500 13px/18px ${F};color:${C.g2};white-space:nowrap;${TN}">${prog}</div>`}
     </div>
     <div data-tap="today" data-hit="44" class="todaypill${showToday?' on':''}" style="height:32px;padding:${OPT.n7?'0 12px 0 10px':'0 11.4px 0 10.6px'};border-radius:16px;background:${C.s2};box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim3};display:flex;align-items:center;gap:6px;font:600 13px/1 ${F};color:${C.t};white-space:nowrap;position:relative"><span style="position:absolute;left:-4px;right:-4px;top:-6px;bottom:-6px"></span>${OPT.n7?BACK(13,C.t):`<span style="display:flex;position:relative;top:-.8px">${BACK(13,C.t)}</span>`}Today</div>
-    <div data-m="avatar" style="width:${se?32:36}px;height:${se?32:36}px;border-radius:50%;background:${C.s2};box-shadow:inset 0 0 0 1px ${C.rim2};display:grid;place-items:center;font:700 15px/1 ${F};color:${C.t};flex:none">S</div>
+    <div data-m="avatar" data-tap="open" data-route="profile" data-arg="{}" data-btn="avatar" aria-label="Profile" style="position:relative;width:${se?32:36}px;height:${se?32:36}px;border-radius:50%;background:${C.s2};box-shadow:inset 0 0 0 1px ${C.rim2};display:grid;place-items:center;font:700 15px/1 ${F};color:${C.t};flex:none"><span style="position:absolute;inset:${se?-6:-4}px;border-radius:50%"></span><span data-avi>${(typeof window!=='undefined'&&window.BPROF?window.BPROF.initial():'S')}</span></div>
   </div>`}
 
 /* ======================= the week row =======================
@@ -418,7 +424,7 @@ const HEADLINE=s=>(s.match(/^.*?[.!?](?=\s|$)/)||[s])[0];
 function COACHLINE(dv,d,scn,L=null){const m=MX(dv),free=scn.tier==='free';let txt=CT(d.coach);   /* polish-v1: every coach line is one short line now, so it is shown whole */
   if(free){const ups=d.lifts.filter(l=>l.up>0);
     txt=d.st==='done'?`${d.min} min · ${d.sets} sets${d.rec?' · 1 best':''}`:d.st==='missed'?'Not logged. Weights kept.'
-      :d.type==='rest'?'Rest day. Next workout tomorrow.':ups.length?(OPT.n7?`${ups.map(l=>l.n.replace(' Press','')).join(' and ')} go up ${ups[0].up} since last time; the rest hold.`:`${ups.map(l=>l.n.replace(' Press','')).join(' and ')} +${ups[0].up} today.`):'Same weights as last time.'}
+      :d.type==='rest'?'Rest day. Next workout tomorrow.':ups.length?(OPT.n7?`${ups.map(l=>l.n.replace(' Press','')).join(' and ')} go up ${UN()==='kg'?KGV(ups[0].up):ups[0].up} since last time; the rest hold.`:`${ups.map(l=>l.n.replace(' Press','')).join(' and ')} +${UN()==='kg'?KGV(ups[0].up):ups[0].up} today.`):'Same weights as last time.'}
   /* next8: one line by default. The sentence truncates; "Why ›" never does (it is the key and it opens the whole message).
      The lead glyph is centred on the line's x-height band, not its box: the //B mark is 26 x 16, its centre on the cap centre. */
   const one=OPT.coach!==2,fs=dv.se?14:15,lh=dv.se?19:20;
@@ -437,13 +443,13 @@ function LIFTROWS(dv,d,scn,n,L=null){const m=MX(dv);let h='';
      edge), so its box starts goff before it; names, dividers and "+N more" start on the text column tx (= X1 on the page) */
   const iw=L?L.gw:m.icon,rgap=L?L.tx-(L.gw-L.goff):m.X1-m.G-m.icon,hx=L?L.tx:m.X1-m.G;const past=d.st==='done',missed=d.st==='missed',future=d.st==='plan'&&!d.today,first=scn.first&&d.today,live=scn.live&&d.today;
   d.lifts.slice(0,n).forEach((l,k)=>{const reps=l.reps;let meta=`${l.s} × ${l.r}${l.each?' · each hand':''}`,right2='',wc=C.t;
-    if(past){const full=reps.every(r=>r>=l.r);meta=`${reps.join(' · ')}${l.each?' · each hand':''}`;right2=l.best?BEST():l.up>0?UP(l.up):full?`<span style="display:inline-flex;align-items:center;align-self:center;gap:4px;font:600 11px/18px ${F};color:${C.g2}">${CHECK(12,C.green,2.2)}All sets</span>`:`<span style="font:600 11px/18px ${F};color:${C.g2}">${reps.filter(r=>r>=l.r).length} of ${reps.length} full</span>`;
+    if(past){const full=reps.every(r=>r>=l.r);meta=`${reps.join(' · ')}${l.each?' · each hand':''}`;right2=l.best?BEST():l.up>0?UP(UN()==='kg'?KGV(l.up):l.up):full?`<span style="display:inline-flex;align-items:center;align-self:center;gap:4px;font:600 11px/18px ${F};color:${C.g2}">${CHECK(12,C.green,2.2)}All sets</span>`:`<span style="font:600 11px/18px ${F};color:${C.g2}">${reps.filter(r=>r>=l.r).length} of ${reps.length} full</span>`;
       if(l.best)wc=C.gold}
     else if(missed){wc=C.g2;right2=`<span style="font:600 11px/18px ${F};color:${C.g2}">not logged</span>`}
     else if(first){meta=`${l.s} × ${l.r} · start light`}
-    else {right2=l.up>0?UP(l.up,dv.se):'';if(future&&d.wk>14)wc=C.g1}
+    else {right2=l.up>0?UP(UN()==='kg'?KGV(l.up):l.up,dv.se):'';if(future&&d.wk>14)wc=C.g1}
     const lv=live?LV():null;if(live&&k===(lv?lv.k:0)){meta=`<span style="color:${C.t};font-weight:600">${lv?lv.setTxt:'Set 2 of 3'}</span> · ${lv?lv.done:1} done`;right2=`<span style="display:flex;gap:4px;align-items:center;height:18px;align-self:center">${(lv?lv.dots:[1,0,0]).map(z=>`<span style="width:7px;height:7px;border-radius:50%;${z?`background:${C.green}`:`box-shadow:inset 0 0 0 1.3px ${C.g2}`}"></span>`).join('')}</span>`}
-    const wv=first?`<span data-tap="find" data-hit="44" style="position:relative;font:600 13px/18px ${F};color:${C.t}"><span style="position:absolute;inset:-13px -8px"></span>Find ›</span>`:NUM((future&&d.wk>14?'≈':'')+l.w,dv.se?16:17,'lb',{c:wc,us:11,attr:'data-w'});
+    const wv=first?`<span data-tap="find" data-hit="44" style="position:relative;font:600 13px/18px ${F};color:${C.t}"><span style="position:absolute;inset:-13px -8px"></span>Find ›</span>`:NUM((future&&d.wk>14?'≈':'')+(UN()==='kg'?KGV(l.w):l.w),dv.se?16:17,UN(),{c:wc,us:11,attr:'data-w'});
     const chipMode=OPT.n7?'n7':OPT.chip;
     /* the change (+5) or the record (Best): a chip. inline: left of the weight on line 1, its centre on the figures' cap centre;
        below: under the weight, placed so the gap above it (weight baseline to chip) equals the gap under it (chip to divider) */
@@ -647,7 +653,7 @@ function WEEKLY(dv,scn,lastWeeks){const m=MX(dv),G=m.G;
   const vol={coach:{so:44.2},free:{so:44.2},live:{so:44.2},done:{so:58.4},rest:{so:74.6,state:'partial'}}[st]||{};
   /* logger-v1: a workout finished in the logger adds what was really lifted (the week so far + today's logged sets) */
   if(OPT.finished&&root.LG&&root.LG.result&&['coach','free','live'].includes(scn.key))vol.so=+(([7,8,9].reduce((a,i)=>a+root.BD.volLb(root.BD.day(i,scn).lifts),0)+root.LG.result.vol)/1000).toFixed(1);
-  const hid=OPT.hidden||[],T={volume:()=>T_VOLUME(dv,vol),week:()=>T_WEEK(dv,{done:wk.done,state:wk.done>=4?'kept':'partial'}),bench:()=>T_BENCH(dv),bodyweight:()=>T_BW(dv)};
+  const hid=OPT.hidden||[],T={volume:()=>T_VOLUME(dv,{...vol,unit:UN()}),week:()=>T_WEEK(dv,{done:wk.done,state:wk.done>=4?'kept':'partial'}),bench:()=>T_BENCH(dv,{unit:UN()}),bodyweight:()=>T_BW(dv,{unit:UN()})};
   let ROWS='',half=[],nrow=0;const flush=()=>{if(!half.length)return;ROWS+=`<div data-call="${['vw','tr','r3'][nrow]||'r'+nrow}" style="margin:${nrow||ROWS?m.gap:12}px ${G}px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:${m.gap}px">${half.map(k=>T[k]()).join('')}</div>`;nrow++;half=[]};
   for(const k of ['volume','week','bench','bodyweight','last5'].filter(k=>!hid.includes(k))){if(k==='last5'){flush();ROWS+=LAST5(dv,scn,lastWeeks)}else{half.push(k);if(half.length===2)flush()}}flush();
   return `<div data-blk="weekly">
@@ -666,7 +672,7 @@ function GETGOING(dv,extra=0){const m=MX(dv);const it=[[1,'Program picked',OPT.f
 const E1=(w,r)=>Math.round(w*(1+r/30));
 const SHARE=(s=16,c=C.gold)=>`<svg width="${s}" height="${s+2}" viewBox="0 0 16 18" style="display:block;flex:none"><path d="M8 11.5V1.8M4.6 5L8 1.6 11.4 5M3.5 8H2.6A1.1 1.1 0 0 0 1.5 9.1v6.3a1.1 1.1 0 0 0 1.1 1.1h10.8a1.1 1.1 0 0 0 1.1-1.1V9.1A1.1 1.1 0 0 0 13.4 8h-.9" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function RECORD(dv,d){const m=MX(dv),k=d.lifts.findIndex(l=>l.best),l=d.lifts[k];if(!l)return '';const prevW=l.w-(l.up||5),now=E1(l.w,l.reps?l.reps[0]:l.r),before=E1(prevW,l.r);
-  return `<div data-blk="record" data-tap="share" style="margin-top:${dv.se?8:10}px;display:flex;align-items:center;gap:${m.X1-m.G-m.pad-m.icon+m.pad-2}px;height:56px;padding:0 ${m.pad-2}px 0 ${m.pad-4}px;box-sizing:border-box;border-radius:20px;background:linear-gradient(180deg,rgba(246,207,106,.18),rgba(232,179,74,.07)),${C.s1};box-shadow:inset 0 1px 0 rgba(255,231,160,.34),inset 0 0 0 1px rgba(232,179,74,.28)">
+  return `<div data-blk="record" data-tap="share" style="margin-top:${dv.se?8:10}px;display:flex;align-items:center;gap:${m.X1-m.G-m.pad-m.icon+m.pad-2}px;height:56px;padding:0 ${m.pad-2}px 0 ${m.pad-4}px;box-sizing:border-box;border-radius:20px;background:${C.s1}">
     <span style="width:${m.icon}px;display:grid;place-items:center">${MEDAL(22)}</span>
     <span style="flex:1;min-width:0"><span style="display:block">${EYE(`New best · ${l.n}`,C.gold)}</span><span style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="font:700 17px/20px ${U};letter-spacing:-.03em;color:${C.gold};${TN}">${l.w} × ${l.reps?l.reps[0]:l.r}</span><span style="font:500 13px/18px ${F};color:${C.g1};${TN}">est. max ${before} → ${now}</span></span></span>
     <span style="width:44px;height:44px;margin-right:-8px;display:grid;place-items:center">${SHARE(16)}</span></div>`}
@@ -687,10 +693,10 @@ function RECORD(dv,d){const m=MX(dv),k=d.lifts.findIndex(l=>l.best),l=d.lifts[k]
 const K1M=dv=>{const m=MX(dv),se=dv.se,P=m.pad;return {P,top:P-2,tx:m.X1-m.G-P,gw:20,goff:20/12,mw:17,
   coachMT:se?5:6,listMT:se?3:4,fgRow:se?10:8,fgMore:se?3:4,swGap:m.gap,pagerMT:se?6:8,restPad:10,
   d2Gap:8,d2GapMore:se?3:4,d2Key:se?44:48,d2I:12,endPad:10}};
-/* the record as a line of the list: a gold hairline on the text column, the medal in the glyph column */
+/* the record as a line of the list: a plain hairline on the text column, the medal in the glyph column (profile-v1: no gold glow, owner) */
 function RECROW(dv,{name,fig,sub}){const k=K1M(dv);
   return `<div data-blk="record" data-tap="share" style="position:relative;height:56px;display:flex;align-items:center">
-    <span data-hair style="position:absolute;left:${k.tx}px;right:0;top:0;height:1px;background:linear-gradient(90deg,rgba(246,207,106,.55),rgba(232,179,74,.10))"></span>
+    <span data-hair style="position:absolute;left:${k.tx}px;right:0;top:0;height:1px;background:${C.hair}"></span>
     <span style="width:${k.tx}px;flex:none;display:flex;margin-left:-2px">${MEDAL(22)}</span>
     <span style="flex:1;min-width:0"><span style="display:block">${EYE(`New best · ${name}`,C.gold)}</span><span style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="font:700 17px/20px ${U};letter-spacing:-.03em;color:${C.gold};${TN}">${fig}</span><span style="font:500 13px/18px ${F};color:${C.g1};${TN}">${sub}</span></span></span>
     <span data-hit="44" style="width:44px;height:44px;margin-right:-14px;display:grid;place-items:center;flex:none">${SHARE(16)}</span></div>`}
@@ -1717,10 +1723,9 @@ root.LG=LG;
    No lift switcher, no big Log-set key. Every number is derived from LG.S (src/lg-model.js). */
 (function(root){
 const H=root.HOME,UI=root.UI,WK=root.WK,LG=root.LG,MO=root.MOTION,C=H.C,F=H.F,U=H.U,TN=H.TN;
-/* polish-v1: the record row is lit gold, not tinted brown: a warm wash that fades to the right with a bright top edge and a deep
-   bottom edge (GOLDEDGE); its tick is struck gold (GOLDFILL, the medal's own stops) with a dark-bronze tick */
-const GOLD=C.gold,GOLDBG='linear-gradient(90deg,rgba(246,207,106,.24),rgba(232,179,74,.13) 55%,rgba(232,179,74,.08))',GOLDEDGE='inset 0 1px 0 rgba(255,231,160,.30),inset 0 -1px 0 rgba(178,122,34,.32)',
-  GOLDFILL='linear-gradient(135deg,#FFF1C4 0%,#F6CF6A 28%,#E2A940 64%,#B27A22 100%)',q=new URLSearchParams(typeof location!=='undefined'?location.search:'');
+/* profile-v1 (owner: no gold glow on a container): the record row is a plain row with no tint behind it; it is told by the
+   gold medal in the set column, gold numbers and a solid gold tick */
+const GOLD=C.gold,GOLDFILL=C.gold,q=new URLSearchParams(typeof location!=='undefined'?location.search:'');
 /* logger-v3: flat on the page (the owner's reference) by default; ?cards=1 draws v2's cards */
 const FLAT=()=>q.get('cards')!=='1'&&!LG.forceCards;
 /* ---------- metrics ---------- */
@@ -1745,7 +1750,7 @@ const TICKP='M3.6 8.4l2.9 2.9 5.9-6.4';
 /* the tick button: open (outlined; the next set's is brighter), done (emerald fill), record (gold fill) */
 function TICK(s,{done=false,rec=false,next=false}={}){const fill=rec?GOLDFILL:C.green,ink=rec?'#3B2504':C.onGreen;
   return `<span data-ck style="position:relative;width:${s}px;height:${s}px;border-radius:13px;flex:none;display:grid;place-items:center;${done?'':`box-shadow:inset 0 0 0 1.5px ${next?'rgba(242,242,243,.62)':'rgba(217,217,217,.20)'};`}">
-    <span data-ckfill style="position:absolute;inset:0;border-radius:13px;background:${fill};${rec?'box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(126,82,18,.45);':''}${done?'':'transform:scale(0);opacity:0;'}"></span>
+    <span data-ckfill style="position:absolute;inset:0;border-radius:13px;background:${fill};${done?'':'transform:scale(0);opacity:0;'}"></span>
     <svg width="${Math.round(s*.44)}" height="${Math.round(s*.44)}" viewBox="0 0 16 16" style="position:relative;display:block;overflow:visible"><path d="${TICKP}" fill="none" stroke="${next?C.t:C.g2}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:${done?0:1}"/><path data-ckp d="${TICKP}" pathLength="1" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="stroke-dasharray:1;stroke-dashoffset:${done?0:1}"/></svg></span>`}
 const CHECKC=(s,done)=>TICK(s,{done});
 LG.ICONS={NOTEI,REORDI,DOTS,CHECKC,TRI,UNDOI,TIMER,DUMB};
@@ -1758,14 +1763,14 @@ function SETROW(ctx,L,s,{k,next,edit}){const dv=ctx.dv,X=LM(dv),cl=COLS(dv),warm
   const id=warm?`w${i}`:String(i),lab=warm?'W':String(i+1),done=s.done;
   const prev=!warm&&L.prev&&L.prev.reps[i]!=null?`${W(ctx,L.prev.w)} × ${L.prev.reps[i]}`:warm?'warm-up':'–';
   const short=done&&(s.r<s.tr||s.w<s.tw);
-  const bg=rec?GOLDBG:done?C.doneBg:'transparent';
+  const bg=rec?'transparent':done?C.doneBg:'transparent';
   /* done rows show plain numbers (a tap still opens the pad to correct them) */
   const fig=(f,v)=>done?`<span data-tap="lgbox" data-k="${k}" data-i="${id}" data-f="${f}" data-hit="44" style="position:relative;width:${f==='w'?cl.lb:cl.reps}px;height:${X.boxH}px;flex:none;display:grid;place-items:center;font:700 ${X.fs}px/1 ${U};letter-spacing:-.03em;color:${rec?GOLD:C.t};${TN};${edit&&edit.k===k&&edit.i===id&&edit.f===f?`border-radius:13px;box-shadow:inset 0 0 0 2px ${C.t};`:''}"><span data-boxv>${edit&&edit.k===k&&edit.i===id&&edit.f===f&&edit.typed?edit.typed:v}</span></span>`
     :BOX(ctx,{k,id,field:f,v,next,warm,edit});
   return `<div data-setrow="${id}" data-lk="${k}" ${next?'data-next="1"':''} ${done?'data-done="1"':''} ${rec?'data-rec="1"':''} style="position:relative;height:${X.rowH}px;display:flex;align-items:center">
-    <div data-rowbg style="position:absolute;${FLAT()?`left:-${X.G}px;right:-${X.G}px;top:1px;bottom:1px;border-radius:0`:`left:-8px;right:-8px;top:2px;bottom:2px;border-radius:14px`};background:${bg};${rec?`box-shadow:${GOLDEDGE}`:''}"></div>
+    <div data-rowbg style="position:absolute;${FLAT()?`left:-${X.G}px;right:-${X.G}px;top:1px;bottom:1px;border-radius:0`:`left:-8px;right:-8px;top:2px;bottom:2px;border-radius:14px`};background:${bg}"></div>
     <div style="position:relative;flex:1;display:flex;align-items:center;gap:${cl.gap}px">
-      <span data-setlab style="position:relative;top:-.5px;width:${cl.set}px;flex:none;text-align:center;font:600 15px/1 ${F};color:${rec?GOLD:done?C.green:next?C.t:warm?C.g2:C.g1};${TN}">${lab}</span>
+      <span data-setlab style="position:relative;top:-.5px;width:${cl.set}px;flex:none;text-align:center;font:600 15px/1 ${F};color:${rec?GOLD:done?C.green:next?C.t:warm?C.g2:C.g1};${TN}">${rec&&done?`<span style="display:inline-flex">${H.MEDAL(16)}</span>`:lab}</span>
       <span data-prev style="flex:1;min-width:0;text-align:center;font:500 15px/20px ${F};color:${rec||done?C.g1:C.g2};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${TN}">${short?`<span style="color:${C.g1}">${s.tr-s.r>0?`${s.tr-s.r} short`:'lighter'}</span>`:prev}</span>
       ${fig('w',W(ctx,s.w))}${fig('r',s.r)}
       <span data-setcheck="${id}" data-tap="lgcheck" data-k="${k}" data-i="${id}" data-hit="44" aria-label="${done?'Uncheck':'Log'} ${warm?'warm-up':'set'} ${i+1}" style="position:relative;width:${cl.ck}px;height:${X.boxH}px;flex:none;display:grid;place-items:center">${TICK(X.ck,{done,rec:rec&&done,next:next&&!done})}</span></div>
@@ -1854,7 +1859,6 @@ function RESTDOCK(ctx){const X=LM(ctx.dv),se=X.se,ring=RESTV()==='ring';
     :`<div style="flex:1;min-width:0"><div style="height:14px;display:flex;align-items:center;gap:5px"><span data-resticon style="display:flex">${TIMER(12,C.g2)}</span><span data-restlab style="font:700 11px/14px ${F};letter-spacing:.08em;color:${C.g2}">REST</span></div>
         <div data-restt style="margin-top:4px;font:700 ${se?30:34}px/1 ${U};letter-spacing:-.035em;color:${C.t};white-space:nowrap;${TN}">0:00</div></div>`;
   return `<div data-lgdock="rest" data-lgrest data-restv="${RESTV()}" style="position:absolute;left:${X.G}px;right:${X.G}px;top:${X.dockTopRest}px;height:${X.restH}px;border-radius:22px;${DOCKBG};padding:${X.restPT}px ${X.P}px 0;box-sizing:border-box;z-index:6;overflow:hidden">
-    <div data-restoverbg style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(47,214,123,.16),rgba(47,214,123,.05));opacity:0;pointer-events:none"></div>
     <div data-restmain style="position:relative;height:${X.restMainH}px;display:flex;align-items:center;gap:${se?8:10}px">${left}${keys}</div>
     <div data-restbar style="position:relative;margin-top:${X.restBarMT}px;height:4px;border-radius:2px;background:rgba(255,255,255,.10);overflow:hidden;${ring?'visibility:hidden;':''}"><div data-restdrain style="height:100%;width:100%;border-radius:2px;background:${C.t};transform-origin:left center;transition:transform .25s linear"></div></div>
     <div data-restnext style="position:relative;margin-top:${X.restNextMT}px;display:flex;align-items:center;gap:8px">${NEXTLINE(ctx,{over:LG.restLeft(LG.S)<=0})}${UNDOBTN()}</div></div>`}
@@ -1891,13 +1895,13 @@ LG.view={liftOff,LM,COLS,SETROW,LIFTCARD,LIST,HEAD,STATS,PLATES,DOCK,RESTDOCK,CO
 function DONEPAGE(ctx){const R=LG.result,dv=ctx.dv,X=LM(dv),m=X.m,K=X.K,free=ctx.scn.tier==='free',un=u(ctx),d=ctx.dayAt(LG.lastDay??ctx.TODAY);
   const kv=v=>((un==='kg'?v*.45359:v)/1000).toFixed(1)+'k',rl=R.rec>=0?R.lifts[R.rec]:null,rmax=rl?Math.max(...rl.reps):0;
   const last=root.BD.volLb(ctx.dayAt(7).lifts),dvol=(R.vol-last)*(un==='kg'?.45359:1);
-  /* polish-v1: the summary is numbers only (the record has its own gold card below, so it is not repeated here) */
+  /* polish-v1: the summary is numbers only (the record has its own card below, so it is not repeated here) */
   const sum=`<div data-blk="dsum" data-tile="dsum" style="margin:0 ${X.G}px;${H.SURF(20)};padding:${K.top}px ${K.P}px ${K.P}px">
     <div style="display:flex;justify-content:space-between;align-items:center;height:16px">${H.EYE(`${d.DOW} ${d.dd} · ${LG.doneEnded||'7:49 PM'}`)}${H.BADGE(`${H.CHECK(11,C.green,2.2)}Trained`,{pad:'0 7px 0 5px'})}</div>
     <div style="margin-top:6px;font:700 ${m.title}px/1.05 ${U};letter-spacing:-.04em;margin-left:-1.6px;color:${C.t}">${d.name}</div>
     <div style="margin-top:8px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap">${H.NUM(kv(R.vol),20,un,{us:13})}${H.NUM(R.counts.done,20,'sets',{us:13})}${H.NUM(R.min,20,'min',{us:13})}</div>
     <div data-blk="dvol" style="margin-top:8px;display:flex;align-items:center;gap:6px;height:18px;font:500 13px/18px ${F};color:${C.g2}">${H.DELTA(dvol>0?1:dvol<0?-1:0,`${H.fmt(Math.round(Math.abs(dvol)))} ${un}`)}<span>vs last ${d.name}</span></div></div>`;
-  const rec=rl?`<div data-blk="drec" data-tile="drec" data-tap="lgshare" style="position:relative;margin:${m.gap}px ${X.G}px 0;display:flex;align-items:center;gap:14px;padding:14px ${K.P}px;border-radius:20px;background:linear-gradient(180deg,rgba(246,207,106,.18),rgba(232,179,74,.07)),${C.s1};box-shadow:inset 0 1px 0 rgba(255,231,160,.34),inset 0 0 0 1px rgba(232,179,74,.28)">
+  const rec=rl?`<div data-blk="drec" data-tile="drec" data-tap="lgshare" style="position:relative;margin:${m.gap}px ${X.G}px 0;display:flex;align-items:center;gap:14px;padding:14px ${K.P}px;border-radius:20px;background:${C.s1}">
       <span style="display:flex;flex:none">${H.MEDAL(dv.se?40:46)}</span><span style="flex:1;min-width:0"><span style="display:block">${H.EYE('New record',GOLD)}</span><span style="display:block;margin-top:3px;font:600 15px/20px ${F};color:${C.t};${TN}">${rl.n} <span style="color:${GOLD}">${W(ctx,rl.w)} × ${rmax}</span></span><span style="display:block;font:500 13px/18px ${F};color:${C.g1};${TN}">est. max ${W(ctx,187)} → ${W(ctx,LG.E1(rl.w,rmax))}</span></span>
       <span data-hit="44" style="width:44px;height:44px;margin-right:-12px;display:grid;place-items:center;flex:none">${H.SHARE(16)}</span></div>`:'';
   const line=LG.summaryLine(ctx,free);
@@ -1985,7 +1989,7 @@ function tick(L){const el=L.el;if(!el.isConnected){clearInterval(L.lgtick);retur
   if(rg&&!over)rg.style.strokeDashoffset=(1-frac).toFixed(4);
   /* the over panel folds back into the Next bar after a while (UP NOW stays on the bar until the next log) */
   if(over&&!(S.frozen&&S.frozen.rest!=null)&&-left>OVER_KEEP&&!ctl.edit){S.upNow=true;LG.skipRest();swapDock(L);syncHome()}}
-/* the end of the rest: the line fills emerald from where it was, a soft emerald wash rises in the panel, REST becomes REST OVER
+/* the end of the rest: the line fills emerald from where it was (no wash on the panel: profile-v1, owner), REST becomes REST OVER
    and the clock counts up in emerald; Skip becomes Close; the Next line reads UP NOW */
 function overLook(L,on,anim){const el=L.el,G=C.green;
   const lab=$(el,'[data-restlab]'),t=$(el,'[data-restt]'),dr=$(el,'[data-restdrain]'),rg=$(el,'[data-restring]'),bg=$(el,'[data-restoverbg]'),sk=$(el,'[data-skiplab]'),nl=$(el,'[data-lgrest] [data-nextlab]'),ic=$(el,'[data-resticon] svg');
@@ -2402,7 +2406,7 @@ UI.route('lg-finish',{kind:'sheet',
     const rec=S.lifts.find(L=>L.rec>=0);
     const st=(l,v,unit)=>`<div style="flex:1"><div style="height:16px;display:flex;align-items:center">${H.EYE(l)}</div><div style="margin-top:4px">${H.NUM(v,dv.se?20:22,unit,{us:13})}</div></div>`;
     let body=UI.CARD(dv,`<div style="display:flex;gap:12px">${st('Time',Math.max(1,Math.round(LG.elapsed()/60)),'min')}${st('Sets',`${c.done}/${c.tot}`,'')}${st('Volume',((ctx.unit==='kg'?vol*.45359:vol)/1000).toFixed(1)+'k',u)}</div>`,{bg:C.s2,mt:4,label:true,attr:'data-blk="fstats" data-tile="fstats"'});
-    if(rec){const s=rec.sets[rec.rec];body+=`<div data-blk="frec" style="margin:10px ${m.G}px 0;padding:0 ${m.P}px;display:flex;align-items:center;gap:10px;height:44px;border-radius:22px;background:${C.s2};box-shadow:inset 0 0 0 1px rgba(232,179,74,.26)"><span style="display:flex">${H.MEDAL(18)}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 15px/20px ${F};color:${C.gold};${TN}">New best · ${rec.n} ${W(ctx,s.w)} × ${s.r}</span></div>`}
+    if(rec){const s=rec.sets[rec.rec];body+=`<div data-blk="frec" style="margin:10px ${m.G}px 0;padding:0 ${m.P}px;display:flex;align-items:center;gap:10px;height:44px;border-radius:22px;background:${C.s2}"><span style="display:flex">${H.MEDAL(18)}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 15px/20px ${F};color:${C.gold};${TN}">New best · ${rec.n} ${W(ctx,s.w)} × ${s.r}</span></div>`}
     if(openList.length)body+=UI.CARD(dv,`${UI.LABELROW('Not logged',`${openList.length} lift${openList.length>1?'s':''}`)}<div style="margin-top:2px">${openList.map(([L,t],j)=>LOGLINE(dv,L.n,t,{last:j===openList.length-1})).join('')}</div>`,{bg:C.s2,mt:10,label:true,pb:2,attr:'data-blk="fopen" data-tile="fopen"'})
       +`<div data-blk="fnote" style="margin:10px ${m.G+m.P}px 0">${P13('Open sets repeat next time',C.g2)}</div>`;
     else body+=`<div data-blk="fnote" style="margin:12px ${m.G+m.P}px 0;display:flex;align-items:center;gap:6px;font:500 13px/18px ${F};color:${C.g1}">${H.CHECK(12,C.green,2.2)}All sets in</div>`;
@@ -3633,7 +3637,7 @@ function P_WORKOUT(dv,p,scn){const m=PM(dv),st=p.state||'default',unit=p.unit||'
   let recFoot='';
   if(bl&&d.rec){const prevW=bl.w-(bl.up||5),now=PD.E1(bl.w,bl.reps[0]),before=PD.E1(prevW,bl.r),more=d.lifts.filter(l=>l.best).length-1;
     /* pages-v2 (D2): the record is a gold line in the card (a gold hairline on the text column, the medal in the glyph column), not a bar on its edge */
-    recFoot=`<div data-blk="record" data-btn="share" data-act="toast" data-msg="Shares the record" style="position:relative;margin-top:10px;height:56px;display:flex;align-items:center"><span data-hair style="position:absolute;left:${m.TX}px;right:0;top:0;height:1px;background:rgba(232,179,74,.30)"></span>
+    recFoot=`<div data-blk="record" data-btn="share" data-act="toast" data-msg="Shares the record" style="position:relative;margin-top:10px;height:56px;display:flex;align-items:center"><span data-hair style="position:absolute;left:${m.TX}px;right:0;top:0;height:1px;background:${C.hair}"></span>
       <span style="width:${m.TX}px;flex:none;display:flex">${MEDAL(20)}</span>
       <span style="flex:1;min-width:0"><span style="display:block">${EYE(`New best · ${bl.n}${more>0?` · +${more} more`:''}`,C.gold)}</span><span style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="font:700 17px/20px ${U};letter-spacing:-.03em;color:${C.gold};${TN}">${W(bl.w)} × ${bl.reps[0]}</span><span style="font:500 13px/18px ${F};color:${C.g1};${TN}">est. max ${e1u(before,unit)} → ${e1u(now,unit)}</span></span></span>
       <span style="width:44px;height:44px;margin-right:-14px;display:grid;place-items:center;flex:none">${SHAREG(16)}</span></div>`}
@@ -3873,7 +3877,7 @@ TK.HEAD=(dv,{l1,l2=''})=>{const m=H.MX(dv),se=dv.se;
     ${H.MARK(33,20,C.red)}
     <div style="flex:1;min-width:0"><div data-l1 style="font:600 ${se?15:17}px/${se?20:22}px ${F};letter-spacing:-.01em;color:${C.t};white-space:nowrap;${TN}">${l1}</div>
       ${se?'':`<div data-l2 style="font:500 13px/18px ${F};color:${C.g2};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${TN}">${l2}</div>`}</div>
-    <div data-m="avatar" style="width:${se?32:36}px;height:${se?32:36}px;border-radius:50%;background:${C.s2};box-shadow:inset 0 0 0 1px ${C.rim2};display:grid;place-items:center;font:700 15px/1 ${F};color:${C.t};flex:none">S</div></div>`};
+    <div data-m="avatar" data-tap="open" data-route="profile" data-arg="{}" data-btn="avatar" aria-label="Profile" style="position:relative;width:${se?32:36}px;height:${se?32:36}px;border-radius:50%;background:${C.s2};box-shadow:inset 0 0 0 1px ${C.rim2};display:grid;place-items:center;font:700 15px/1 ${F};color:${C.t};flex:none"><span style="position:absolute;inset:${se?-6:-4}px;border-radius:50%"></span><span data-avi>${(typeof window!=='undefined'&&window.BPROF?window.BPROF.initial():'S')}</span></div></div>`};
 /* a section head (Home's "This week"): title 17 semibold, an optional quiet link on the right */
 TK.SEC=(dv,title,{link='',tap='',route='',arg=null,mt=null,note='',id=''}={})=>{const m=TK.M(dv);
   const L=link?`<span ${route?`data-tap="open" data-route="${route}" data-arg="${TK.arg(arg)}"`:`data-tap="${tap}"`} data-hit="44" style="position:relative;display:flex;align-items:center;gap:4px;font:500 13px/18px ${F};color:${C.g2};white-space:nowrap"><span style="position:absolute;inset:-13px -10px"></span>${link}${H.CHEV(9,C.g2)}</span>`
@@ -4489,6 +4493,423 @@ UI.route('h-supp',{kind:'sheet',
 root.THEALTH={ES,SUPP,suppFacts};
 })(typeof window!=='undefined'?window:globalThis);
 
+/* ---- src/p-profile.js ---- */
+/* BRUUT profile-v1 · the profile (what the round avatar on every tab opens) and everything under it.
+   What the app has (bruut22 Features/Profile/ProfileView.swift, ProfileHeader.swift, EditProfileSheet.swift, SettingsView.swift with
+   NotificationSettingsView and FeelSettingsView, EquipmentSettings.swift, AppIconPicker.swift, CoachVoiceView.swift, Services/Store.swift,
+   Services/Notifications.swift, Services/Feel.swift): spec.txt lists every row and what was kept, changed, dropped and added.
+   One page, compact rows (glyph · short label · current value), no paragraphs. Sub-pages are full pushed pages; the short confirmations
+   (erase, reset, restore, export) are sheets. Nothing here needs an account: everything is on the phone.
+   Routes  profile · p-plan (Free / Plus / Coach, the one upgrade page) · p-edit · p-workout · p-prog · p-equip · p-body · p-notify ·
+           p-feel · p-lock · p-look · p-backup · p-import · p-legal · p-export (sheet) · p-confirm (sheet)
+   Opens   existing routes: h-health (Apple Health), h-energy (the calculator, where age lives), bodyweight, edithome, history, week, t-records.
+   State   ?ptier=free|plus|coach overrides the scenario's tier for the profile (the app's scenarios are free and coach only). */
+(function(root){
+const H=root.HOME,UI=root.UI,TD=root.TD,TK=root.TK,C=H.C,F=H.F,U=H.U,TN=H.TN;
+const MO=()=>root.MOTION,Q=k=>typeof location!=='undefined'?new URLSearchParams(location.search).get(k):null;
+const fmt=n=>n.toLocaleString('en-US'),first=ctx=>!!ctx.scn.first,kg=ctx=>ctx.unit==='kg',u=ctx=>kg(ctx)?'kg':'lb';
+const W=(ctx,lb)=>kg(ctx)?Math.round(lb*.45359/1.25)*1.25:lb,trim=v=>String(+(+v).toFixed(2));
+const mmss=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+/* ------------------------------------------------------------------ state (the app's defaults, from the Swift sources) */
+const DEF={name:'Sam',rest:150,target:4,autoRest:true,countdown:false,warm:false,rpe:false,hints:true,voice:'plain',
+  bar:45,barKg:20,plates:[45,35,25,10,5,2.5],platesKg:[25,20,15,10,5,2.5,1.25],rack:0,cable:5,machine:10,kit:'gym',
+  notif:{reminder:true,rest:true,recap:true,comeback:true},remind:17*60+30,rawNotif:false,
+  sounds:true,haptics:true,sound:'bell',vol:1,alarm:false,live:true,lockLog:true,lockRest:true,icon:'bruut',levels:true,celebrate:true,
+  lastBackup:null,importRoutines:false};
+const P={tier:null,bill:{plus:'yearly',coach:'yearly'},trial:0,...JSON.parse(JSON.stringify(DEF))};
+const tier=ctx=>{if(!P.tier){const q=Q('ptier');P.tier=['free','plus','coach'].includes(q)?q:ctx.scn.tier==='free'?'free':'coach';P.trial=first(ctx)&&P.tier==='coach'?7:0}return P.tier};
+root.BPROF={initial:()=>(P.name.trim()[0]||'S').toUpperCase(),P,DEF};
+const TIER={free:{n:'Free',line:'Log · history · records · 4 routines'},plus:{n:'Plus',line:'Unlimited routines · full charts · your progression'},
+  coach:{n:'Coach',line:'Plans that adapt · weekly check-in · lessons'}};
+const PRICE={plus:[['yearly','Yearly',24.99,'$2.08 a month','Save 48%'],['monthly','Monthly',3.99,'',''],['life','Lifetime',99,'One payment','']],
+  coach:[['yearly','Yearly',89.99,'$7.50 a month · 7 days free','Save 50%'],['monthly','Monthly',14.99,'','']]};
+const SOUNDS=[['bell','Bell'],['clank','Plate clank'],['whistle','Whistle'],['chime','Chime'],['vibrate','Vibrate only']];
+const RACKS=[['5–120','every 5'],['5–50','every 5'],['5–100','every 5'],['10–100','every 10'],['5–52.5','adjustable']];
+const RACKS_KG=[['2–50','every 2'],['2.5–40','every 2.5'],['2–24','adjustable']];
+const ICONS=[['bruut','Bruut','#080808','#FF2A14'],['blackout','Blackout','#080808','#5F5F5F'],['inverse','Inverse','#FF2A14','#080808'],['gold','Gold','#080808','#C99A3E'],
+  ['iron','Iron','#282828','#C9C9C9'],['emerald','Emerald','#080808','#2FD67B'],['chalk','Chalk','#E9E7E2','#080808'],['halftone','Halftone','#080808','#F2F2F2'],['platinum','Platinum','#DADADA','#5C5C5C']];
+const NOTIFS=[['reminder','Workout reminder'],['rest','Rest timer ends'],['recap','Monday recap'],['comeback','Comeback nudge']];
+/* ------------------------------------------------------------------ facts shown on the profile */
+const facts=ctx=>{const f=first(ctx),PDC=root.PDC;if(f)return {workouts:0,streak:0,records:0,since:'Since today'};
+  let streak=0;const Wk=PDC.WEEKS;for(let i=Wk.length-2;i>=0&&Wk[i].n>=Wk[i].target;i--)streak++;
+  return {workouts:Wk.reduce((a,w)=>a+w.n,0),streak,records:TD.RECORDS.length,since:'Since Sep 1'}};
+const trendLb=()=>{const S=root.BNAV&&root.BNAV.state;if(!S)return 181.4;const f=root.BKIT.bodyFacts(S);return f.trend!=null?f.trend:null};
+const connected=ctx=>TD.HEALTH.connected&&!(first(ctx)&&!TD.HEALTH.firstOn);
+const htTxt=()=>{const h=TD.ENERGY.ht;return `${Math.floor(h/12)}′${h%12}″`},htCm=()=>Math.round(TD.ENERGY.ht*2.54);
+const barTxt=ctx=>kg(ctx)?`${P.barKg} kg`:`${P.bar} lb`,platesOf=ctx=>kg(ctx)?P.platesKg:P.plates;
+const notifOn=()=>NOTIFS.filter(([k])=>P.notif[k]).length;
+const remindTxt=()=>{const h=Math.floor(P.remind/60),m=P.remind%60;return `${(h+11)%12+1}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+/* ------------------------------------------------------------------ glyphs (solid, the nav's weight; #0C0C0C marks a cut) */
+const G=(p,s=22,c=C.g1)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" style="display:block;flex:none">${p.replace(/\$c/g,c).replace(/#0C0C0C/g,C.page)}</svg>`;
+const GL={
+  weight:(s,c)=>G('<path d="M8.6 7.4a3.4 3.4 0 1 1 6.8 0" fill="none" stroke="$c" stroke-width="2.2"/><path d="M6.6 8.6h10.8l3 11.4a1.2 1.2 0 0 1-1.2 1.4H4.8a1.2 1.2 0 0 1-1.2-1.4z" fill="$c"/>',s,c),
+  plate:(s,c)=>G('<circle cx="12" cy="12" r="9.8" fill="$c"/><circle cx="12" cy="12" r="5.8" fill="none" stroke="#0C0C0C" stroke-width="1.5"/><circle cx="12" cy="12" r="2" fill="#0C0C0C"/>',s,c),
+  timer:(s,c)=>G('<rect x="9.4" y="1.4" width="5.2" height="2.8" rx="1.2" fill="$c"/><circle cx="12" cy="13.4" r="8.6" fill="$c"/><path d="M12 13.4V8.4" stroke="#0C0C0C" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="13.4" r="1.6" fill="#0C0C0C"/>',s,c),
+  ramp:(s,c)=>G('<rect x="2.8" y="14" width="5" height="7.2" rx="1.6" fill="$c"/><rect x="9.5" y="9.4" width="5" height="11.8" rx="1.6" fill="$c"/><rect x="16.2" y="3.6" width="5" height="17.6" rx="1.6" fill="$c"/>',s,c),
+  barbell:(s,c)=>G('<rect x="1.4" y="10.8" width="21.2" height="2.4" rx="1.2" fill="$c"/><rect x="3.8" y="5.8" width="3.6" height="12.4" rx="1.5" fill="$c"/><rect x="16.6" y="5.8" width="3.6" height="12.4" rx="1.5" fill="$c"/><rect x="8" y="8" width="2.4" height="8" rx="1" fill="$c"/><rect x="13.6" y="8" width="2.4" height="8" rx="1" fill="$c"/>',s,c),
+  person:(s,c)=>G('<circle cx="12" cy="6.8" r="4.2" fill="$c"/><path d="M3.8 21.2c0-4.8 3.7-8.2 8.2-8.2s8.2 3.4 8.2 8.2z" fill="$c"/>',s,c),
+  bell:(s,c)=>G('<path d="M12 2.4c-3.8 0-6.4 2.9-6.4 6.7v3.7L3.7 16a1 1 0 0 0 .9 1.5h14.8a1 1 0 0 0 .9-1.5l-1.9-3.2V9.1c0-3.8-2.6-6.7-6.4-6.7z" fill="$c"/><path d="M9.1 19.2a2.9 2.9 0 0 0 5.8 0z" fill="$c"/>',s,c),
+  speaker:(s,c)=>G('<path d="M3.2 8.8h3.9l5.1-4.3a.8.8 0 0 1 1.3.6v13.8a.8.8 0 0 1-1.3.6l-5.1-4.3H3.2a1 1 0 0 1-1-1v-4.4a1 1 0 0 1 1-1z" fill="$c"/><path d="M16.6 8.6a4.8 4.8 0 0 1 0 6.8M19.2 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="$c" stroke-width="2.1" stroke-linecap="round"/>',s,c),
+  lock:(s,c)=>G('<rect x="5.2" y="1.6" width="13.6" height="20.8" rx="3.4" fill="$c"/><rect x="8.5" y="12.2" width="7" height="5.4" rx="1.3" fill="#0C0C0C"/><path d="M9.8 12.4v-1.5a2.2 2.2 0 0 1 4.4 0v1.5" fill="none" stroke="#0C0C0C" stroke-width="1.6"/>',s,c),
+  appicon:(s,c)=>G('<rect x="2.8" y="2.8" width="18.4" height="18.4" rx="5.4" fill="$c"/><path d="M9 7.4h3.6a2.3 2.3 0 0 1 0 4.6H9zM9 12h4.2a2.3 2.3 0 0 1 0 4.6H9z" fill="none" stroke="#0C0C0C" stroke-width="2.1" stroke-linejoin="round"/>',s,c),
+  home:(s,c)=>G('<path d="M2.8 11.4 12 3.2l9.2 8.2V20a1.2 1.2 0 0 1-1.2 1.2h-5V15.6H9v5.6H4a1.2 1.2 0 0 1-1.2-1.2z" fill="$c"/>',s,c),
+  out:(s,c)=>G('<rect x="3.4" y="9.6" width="17.2" height="11.6" rx="3.2" fill="$c"/><path d="M12 16V3.4" stroke="#0C0C0C" stroke-width="5.6" stroke-linecap="round"/><path d="M12 15.6V3.6M7.8 7.6 12 3.4l4.2 4.2" fill="none" stroke="$c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',s,c),
+  inn:(s,c)=>G('<rect x="3.4" y="9.6" width="17.2" height="11.6" rx="3.2" fill="$c"/><path d="M12 15.8V2.8" stroke="#0C0C0C" stroke-width="5.6" stroke-linecap="round"/><path d="M12 2.8v12.4M7.8 11.2l4.2 4.2 4.2-4.2" fill="none" stroke="$c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',s,c),
+  box:(s,c)=>G('<rect x="2.4" y="3.4" width="19.2" height="5.2" rx="1.7" fill="$c"/><path d="M4.2 10.2h15.6v9.2a1.8 1.8 0 0 1-1.8 1.8H6a1.8 1.8 0 0 1-1.8-1.8z" fill="$c"/><rect x="9" y="12.8" width="6" height="2.3" rx="1.15" fill="#0C0C0C"/>',s,c),
+  shield:(s,c)=>G('<path d="M12 2 4 5.1v6.3c0 5.1 3.4 8.9 8 10.6 4.6-1.7 8-5.5 8-10.6V5.1z" fill="$c"/><path d="M8.6 12.1l2.4 2.4 4.6-5" fill="none" stroke="#0C0C0C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',s,c),
+  doc:(s,c)=>G('<path d="M6 2.2h8.4l4.8 4.8V20a1.8 1.8 0 0 1-1.8 1.8H6A1.8 1.8 0 0 1 4.2 20V4A1.8 1.8 0 0 1 6 2.2z" fill="$c"/><path d="M8 12.2h8M8 16.2h5.6" stroke="#0C0C0C" stroke-width="1.9" stroke-linecap="round"/>',s,c),
+  mail:(s,c)=>G('<rect x="2.2" y="4.6" width="19.6" height="14.8" rx="3.2" fill="$c"/><path d="M5 8 12 12.8 19 8" fill="none" stroke="#0C0C0C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',s,c),
+  restore:(s,c)=>G('<path d="M12.2 3.4a8.6 8.6 0 1 1-8.5 10.2" fill="none" stroke="$c" stroke-width="2.7" stroke-linecap="round"/><path d="M1.9 4.2l1.5 7.2 6.6-3z" fill="$c"/>',s,c),
+  trash:(s,c)=>G('<rect x="3.2" y="4.4" width="17.6" height="3.1" rx="1.5" fill="$c"/><rect x="8.8" y="1.8" width="6.4" height="3.6" rx="1.5" fill="$c"/><path d="M5.2 9h13.6l-1 11.1a1.9 1.9 0 0 1-1.9 1.7H8.1a1.9 1.9 0 0 1-1.9-1.7z" fill="$c"/>',s,c),
+  star:(s,c)=>G('<path d="M12 2.2l2.8 6.3 6.8.7-5.1 4.6 1.5 6.7L12 17l-6 3.5 1.5-6.7-5.1-4.6 6.8-.7z" fill="$c"/>',s,c),
+  check:(s,c)=>G('<circle cx="12" cy="12" r="10" fill="$c"/><path d="M7.4 12.4l3 3 6.2-6.6" fill="none" stroke="#0C0C0C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',s,c)};
+/* ------------------------------------------------------------------ rows */
+const hair=(left=0)=>`<span data-hair style="position:absolute;left:${left}px;right:0;bottom:0;height:1px;background:${C.hair}"></span>`;
+/* a plain row on a sub-page: label left, a control right (switch, seg, stepper, value) */
+const CROW=(dv,{label,ctrl='',tap='',attr='',last=false,h=null,c=C.t,id=''})=>{const m=TK.M(dv);
+  return `<div data-row${id?` data-rowid="${id}"`:''} ${tap?`data-tap="${tap}"`:''} ${attr} style="position:relative;margin:0 ${m.G}px;min-height:${h||m.row1}px;display:flex;align-items:center;justify-content:space-between;gap:12px"><span data-rtitle style="font:600 15px/20px ${F};color:${c};white-space:nowrap">${label}</span>${ctrl}${last?'':hair()}</div>`};
+const SWROW=(dv,k,label,on,{last=false,tap='psw',lock=false}={})=>CROW(dv,{label,ctrl:TK.SW(on),tap:lock?'plock':tap,attr:`data-k="${k}" role="switch" aria-checked="${on}"`,last,id:k,c:lock?C.g1:C.t});
+const VAL=(t,c=C.g1)=>`<span data-rval style="display:flex;align-items:center;gap:8px;font:500 15px/20px ${F};color:${c};white-space:nowrap;${TN}">${t}${H.CHEV(11,C.g3)}</span>`;
+const BLK=(id,inner,mt=4)=>`<div data-blk="${id}" style="margin-top:${mt}px">${inner}</div>`;
+/* a quiet single line under a group (one short line at most) */
+const FOOT=(dv,t,mt=8)=>TK.NOTE(dv,t,{mt});
+/* the red-worded destructive row (last on the page, behind a confirmation) */
+const REDROW=(dv,{title,k,last=false})=>{const m=TK.M(dv),gx=m.X1-m.G;
+  return `<div data-row data-rowid="${k}" data-tap="open" data-route="p-confirm" data-arg="${TK.arg({k})}" style="position:relative;margin:0 ${m.G}px;min-height:${m.row1}px;display:flex;align-items:center;gap:${gx-m.icon}px">
+    <span data-rglyph style="width:${m.icon}px;display:grid;place-items:center;flex:none">${(k==='erase'?GL.trash:GL.restore)(22,C.redT)}</span><span data-rtitle style="flex:1;font:600 15px/20px ${F};color:${C.redT};white-space:nowrap">${title}</span>${last?'':hair(gx)}</div>`};
+const SEGW=(dv,n)=>dv.se?n*54:n*60;
+
+/* ================================================================== the profile */
+function WHO(ctx){const dv=ctx.dv,m=TK.M(dv),se=dv.se,av=se?54:68,f=facts(ctx);
+  return `<div data-blk="who" style="margin:${se?0:6}px ${m.G}px 0;display:flex;align-items:center;gap:${se?14:16}px">
+    <span data-tap="open" data-route="p-edit" data-arg="{}" data-btn="pavatar" aria-label="Edit photo and name" style="position:relative;width:${av}px;height:${av}px;border-radius:50%;background:${C.s2};box-shadow:inset 0 0 0 1px ${C.rim2};display:grid;place-items:center;flex:none"><span data-avi style="font:700 ${Math.round(av*.4)}px/1 ${U};letter-spacing:-.03em;color:${C.t}">${root.BPROF.initial()}</span></span>
+    <div style="flex:1;min-width:0"><div data-pname style="font:700 ${se?26:30}px/1.08 ${U};letter-spacing:-.04em;margin-left:-1.4px;color:${C.t};overflow-wrap:anywhere">${TK.esc(P.name||'You')}</div>
+      <div data-since style="margin-top:6px;font:500 13px/18px ${F};color:${C.g2};white-space:nowrap">${f.since}</div></div></div>`}
+function STATS(ctx){const dv=ctx.dv,m=TK.M(dv),f=facts(ctx),fi=first(ctx),ns=dv.se?20:22;
+  const cell=(v,label,route,arg,{medal=false,id}={})=>`<div data-stat="${id}" ${!fi&&route?`data-tap="open" data-route="${route}" data-arg="${TK.arg(arg)}"`:''} style="position:relative;flex:1;min-width:0;min-height:52px;display:flex;flex-direction:column;justify-content:center">
+    <div style="display:flex;align-items:center;gap:6px;height:28px">${medal&&f.records?`<span style="display:flex;margin-top:1px">${H.MEDAL(dv.se?15:16)}</span>`:''}<span style="font:700 ${ns}px/28px ${U};letter-spacing:-.03em;color:${fi?C.g2:C.t};${TN}">${fmt(v)}</span></div>
+    <div style="font:500 13px/18px ${F};color:${C.g2};white-space:nowrap">${label}</div></div>`;
+  const sep=`<span style="width:1px;align-self:stretch;margin:6px ${dv.se?10:14}px;background:${C.hair};flex:none"></span>`;
+  return `<div data-card data-blk="stats" style="position:relative;margin:${dv.se?10:18}px ${m.G}px 0;${H.SURF(20)};padding:${dv.se?8:10}px ${m.P}px;box-sizing:border-box;display:flex">
+    ${cell(f.workouts,'workouts','history',{},{id:'workouts'})}${sep}${cell(f.streak,'week streak','week',{},{id:'streak'})}${sep}${cell(f.records,'records','t-records',{},{medal:true,id:'records'})}</div>`}
+function PLANCARD(ctx){const dv=ctx.dv,m=TK.M(dv),t=tier(ctx),T=TIER[t];
+  const note=t==='coach'?(P.trial?`Trial · ${P.trial} days left`:P.bill.coach==='monthly'?'Monthly':'Yearly · renews Sep 1'):t==='plus'?(P.bill.plus==='life'?'Lifetime':P.bill.plus==='monthly'?'Monthly':'Yearly · renews Sep 1'):'';
+  const key=t==='free'?TK.GREY(dv,'See Plus and Coach',{tap:'open',attr:`data-route="p-plan" data-arg="${TK.arg({t:'coach'})}" data-btn="upgrade"`,icon:GL.star(15,C.t),h:dv.se?44:48})
+    :t==='plus'?TK.GREY(dv,'Try Coach free',{tap:'open',attr:`data-route="p-plan" data-arg="${TK.arg({t:'coach'})}" data-btn="upgrade"`,icon:GL.star(15,C.t),h:dv.se?44:48})
+    :TK.GREY(dv,'Manage plan',{tap:'open',attr:`data-route="p-plan" data-arg="${TK.arg({t:'coach'})}" data-btn="manage"`,h:dv.se?44:48});
+  return TK.CARD(dv,TK.LABEL('Your plan',note)+`<div style="display:flex;align-items:baseline;gap:10px;height:34px;margin-top:4px"><span data-tiername style="font:700 ${dv.se?24:26}px/34px ${U};letter-spacing:-.04em;color:${C.t}">${T.n}</span></div>`
+    +TK.CAP(T.line,{c:C.g1})+`<div style="display:flow-root">${TK.CARDKEY(dv,key,{mt:12})}</div>`,{id:'plan',mt:dv.se?8:12,pb:0})}
+function PROFILE(ctx){const dv=ctx.dv,m=TK.M(dv),t=tier(ctx),u0=u(ctx),fi=first(ctx),lb=trendLb();
+  let b=WHO(ctx)+STATS(ctx)+PLANCARD(ctx);
+  /* Training */
+  const prog=t==='free'?'Starter':`${TD.DEFAULT.min}–${TD.DEFAULT.max} · +${trim(W(ctx,TD.DEFAULT.addW))}`;
+  b+=TK.SEC(dv,'Training',{mt:dv.se?18:24})+BLK('training',
+     ROWC(dv,{glyph:GL.weight(22,C.g1),title:'Units',ctrl:UI.SEG([['lb','lb'],['kg','kg']],u0,{tap:'punit',w:SEGW(dv,2)+'px'}),id:'units'})
+    +ROWC(dv,{glyph:TK.GL.cal(22,C.g1),title:'Weekly target',ctrl:TK.STEP('target',P.target,{min:2,max:6,w:dv.se?40:48}),id:'target'})
+    +TK.ROW(dv,{glyph:GL.timer(22,C.g1),title:'Workout',val:`Rest ${mmss(P.rest)}`,route:'p-workout',arg:{},id:'workout'})
+    +TK.ROW(dv,{glyph:GL.ramp(22,C.g1),title:'Progression',val:prog,tag:t==='free'?TK.PLUS():'',route:'p-prog',arg:{},id:'prog'})
+    +TK.ROW(dv,{glyph:GL.barbell(22,C.g1),title:'Equipment',val:`${barTxt(ctx)} bar`,route:'p-equip',arg:{},last:true,id:'equip'}));
+  b+=TK.SEC(dv,'Body')+BLK('body',TK.ROW(dv,{glyph:GL.person(22,C.g1),title:'Height and weight',val:`${htTxt()} · ${lb?`${trim((kg(ctx)?lb*.45359:lb).toFixed(0))} ${u0}`:'—'}`,route:'p-body',arg:{},last:true,id:'pbody'}));
+  const con=connected(ctx);
+  b+=TK.SEC(dv,'App')+BLK('app',
+     TK.ROW(dv,{glyph:TK.GL.heart(22,con?C.red:C.g1),title:'Apple Health',val:con?'On':'Off',route:'h-health',arg:{},id:'health'})
+    +TK.ROW(dv,{glyph:GL.bell(22,C.g1),title:'Notifications',val:`${notifOn()} on`,route:'p-notify',arg:{},id:'notify'})
+    +TK.ROW(dv,{glyph:GL.speaker(22,C.g1),title:'Sounds and haptics',val:P.sounds?SOUNDS.find(s=>s[0]===P.sound)[1]:'Off',route:'p-feel',arg:{},id:'feel'})
+    +TK.ROW(dv,{glyph:GL.lock(22,C.g1),title:'Lock Screen',val:P.live?(P.lockLog?'Log set':'On'):'Off',route:'p-lock',arg:{},id:'lock'})
+    +TK.ROW(dv,{glyph:GL.appicon(22,C.g1),title:'Appearance',val:ICONS.find(i=>i[0]===P.icon)[1],route:'p-look',arg:{},id:'look'})
+    +TK.ROW(dv,{glyph:GL.home(22,C.g1),title:'Edit Home',route:'edithome',arg:{},last:true,id:'edithome'}));
+  b+=TK.SEC(dv,'Your data')+BLK('data',
+     TK.ROW(dv,{glyph:GL.out(22,C.g1),title:'Export workouts',val:'CSV',route:'p-export',arg:{},id:'export'})
+    +TK.ROW(dv,{glyph:GL.box(22,C.g1),title:'Backup',val:P.lastBackup||'Never',route:'p-backup',arg:{},id:'backup'})
+    +TK.ROW(dv,{glyph:GL.inn(22,C.g1),title:'Import',val:'Strong, Hevy',route:'p-import',arg:{},last:true,id:'import'}));
+  b+=TK.SEC(dv,'About')+BLK('about',
+     TK.ROW(dv,{glyph:GL.shield(22,C.g1),title:'Privacy',val:'On this phone',route:'p-legal',arg:{doc:'privacy'},id:'privacy'})
+    +TK.ROW(dv,{glyph:GL.doc(22,C.g1),title:'Terms of use',route:'p-legal',arg:{doc:'terms'},id:'terms'})
+    +TK.ROW(dv,{glyph:GL.restore(22,C.g1),title:'Restore purchases',chev:false,tap:'prestore',id:'restore'})
+    +TK.ROW(dv,{glyph:GL.mail(22,C.g1),title:'Contact support',chev:false,tap:'psupport',last:true,id:'support'}));
+  b+=`<div data-blk="danger" style="margin-top:${dv.se?20:24}px">${REDROW(dv,{title:'Reset settings',k:'reset'})}${REDROW(dv,{title:'Erase all data',k:'erase',last:true})}</div>`;
+  b+=`<div data-blk="version" style="margin:${dv.se?14:16}px ${m.G}px 0;display:flex;align-items:center;gap:8px;font:500 13px/18px ${F};color:${C.g2}">${H.MARK(22,13,C.g3)}<span>BRUUT 0.2.0 (16)</span></div>`;
+  return TK.PAGE(dv,{id:'profile',title:'Profile',action:'Edit',actionTap:'pedit',body:b})}
+/* a profile row with a control on the right instead of a value (Units, Weekly target) */
+function ROWC(dv,{glyph,title,ctrl,id,last=false}){const m=TK.M(dv),gx=m.X1-m.G;
+  return `<div data-row data-rowid="${id}" style="position:relative;margin:0 ${m.G}px;min-height:${m.row1+(dv.se?4:6)}px;display:flex;align-items:center;gap:${gx-m.icon}px">
+    <span data-rglyph style="width:${m.icon}px;display:grid;place-items:center;flex:none">${glyph}</span><span data-rtitle style="flex:1;min-width:0;font:600 15px/20px ${F};color:${C.t};white-space:nowrap">${title}</span>${ctrl}${last?'':hair(gx)}</div>`}
+const redraw=(name,ctx,a,L)=>{const sc=L.el.querySelector('[data-pgscroll]'),y=sc?sc.scrollTop:0;ctx.replace(name,a,L);const s2=L.el.querySelector('[data-pgscroll]');if(s2)s2.scrollTop=y};
+const flipSwitch=(el,on)=>{const s=el.querySelector('[data-switch]');if(!s)return;s.style.background=on?C.green:C.bar;const k=s.firstElementChild;if(k)k.style.left=(on?22:2)+'px';el.setAttribute('aria-checked',on)};
+UI.route('profile',{kind:'page',
+  render(ctx){return PROFILE(ctx)},
+  mount(el){TK.titleOnScroll(el)},
+  onTop(el,ctx,a,L){redraw('profile',ctx,a,L)},
+  on:{pedit(el,ctx){ctx.open('p-edit',{})},
+    punit(el,ctx,a,L){const k=el.dataset.segK;if(k===ctx.unit)return;const r0=L.el.querySelector(`[data-tap="punit"][data-seg-k="${ctx.unit}"]`).getBoundingClientRect();MO().haptic('selection','unit');
+      root.BRUUT.setUnit(k);MO().segSlide(r0,L.el.querySelector(`[data-tap="punit"][data-seg-k="${k}"]`));ctx.toast(k==='kg'?'Every weight in kilograms':'Every weight in pounds','')},
+    step(el,ctx,a,L){const k=el.dataset.k,v=Math.max(+el.dataset.min,Math.min(+el.dataset.max,P[k]+(+el.dataset.d)));if(v===P[k])return;const o=L.el.querySelector(`[data-stepv="${k}"]`).firstChild.textContent;
+      P[k]=v;MO().haptic('selection','step');redraw('profile',ctx,a,L);const e=L.el.querySelector(`[data-stepv="${k}"]`);if(e&&e.firstChild){const s=document.createElement('span');s.textContent=e.firstChild.textContent;e.firstChild.replaceWith(s);MO().rollFrom(s,o)}},
+    prestore(el,ctx){const t=tier(ctx);ctx.toast(t==='free'?'No purchases to restore':`${TIER[t].n} is active`,'')},
+    psupport(el,ctx){ctx.toast('Opens Mail · not in this prototype','')}}});
+
+/* ================================================================== the plan page (Free / Plus / Coach) */
+const FEAT=[['Log, history, records',1,1,1],['Routines','4','No limit','No limit'],['Charts','6 months','All time','All time'],
+  ['Your own progression',0,1,1],['Programs and builder',0,1,1],['Plans that adapt',0,0,1],['Weekly check-in',0,0,1],['Lessons',0,0,1]];
+const TI={free:1,plus:2,coach:3};
+function PLAN(ctx,a){const dv=ctx.dv,m=TK.M(dv),cur=tier(ctx),sel=a.t||'coach',mine=cur===sel,se=dv.se;
+  let b=`<div data-blk="tseg" style="margin:0 ${m.G}px">${UI.SEG([['plus','Plus'],['coach','Coach']],sel,{tap:'ptier'})}</div>`;
+  /* the small phone keeps the prices in view: no eyebrow or outcome line unless it is your plan, no row both columns share */
+  const tight=se&&!mine;
+  b+=`<div data-blk="title" data-ptitle style="margin:${se?16:20}px ${m.G}px 0">${tight?'':UI.LABELROW(mine?'Your plan':'Bruut',mine&&P.trial?`${P.trial} days left`:'',{c:mine?C.green:C.g2})}
+    <div style="margin-top:${tight?0:4}px;font:700 ${m.title}px/1.08 ${U};letter-spacing:-.04em;margin-left:-1.6px;color:${C.t}">${TIER[sel].n}</div>
+    ${tight?'':`<div style="margin-top:8px;font:500 15px/20px ${F};color:${C.g1}">${sel==='coach'?'I plan it. You lift.':'The app does the work.'}</div>`}</div>`;
+  /* what you have now against what this tier adds: two columns, ticks and short values */
+  const cols=cur===sel?[sel]:TI[cur]<TI[sel]?[cur,sel]:[sel,cur];
+  const rows=FEAT.filter(r=>cols.some(c=>r[TI[c]])&&(cols.length===1||r[TI[cols[0]]]!==r[TI[cols[1]]]||(r[0]==='Log, history, records'&&!tight)));
+  const cw=se?72:80,cell=(v,hi)=>`<span style="width:${cw}px;flex:none;display:flex;justify-content:center;font:600 13px/18px ${F};color:${hi?C.t:C.g1};white-space:nowrap">${v===1?`<span style="width:22px;height:22px;border-radius:11px;background:${hi?C.t:C.s2};display:grid;place-items:center">${H.CHECK(13,hi?C.ink:C.g1,2.4)}</span>`:v===0?`<span style="width:10px;height:2px;border-radius:1px;background:${C.g3};margin:10px 0"></span>`:v}</span>`;
+  b+=`<div data-card data-blk="compare" style="margin:${se?14:18}px ${m.G}px 0;${H.SURF(20)};padding:${m.P-4}px ${m.P}px ${m.P-6}px;box-sizing:border-box">
+    <div style="display:flex;align-items:center;height:24px"><span style="flex:1"></span>${cols.map(c=>`<span style="width:${cw}px;flex:none;text-align:center">${H.EYE(c===cur&&c!==sel?'Now':TIER[c].n,c===sel?C.t:C.g2)}</span>`).join('')}</div>
+    ${rows.map((r,i)=>`<div data-feat style="position:relative;display:flex;align-items:center;min-height:${se?34:36}px"><span style="flex:1;min-width:0;font:500 15px/20px ${F};color:${C.t}">${r[0]}</span>${cols.map(c=>cell(r[TI[c]],c===sel)).join('')}${i<rows.length-1?hair():''}</div>`).join('')}</div>`;
+  if(mine){b+=TK.NOTE(dv,P.trial?`Trial ends in ${P.trial} days · $89.99 a year after`:`${PRICE[sel].find(p=>p[0]===P.bill[sel])[1]} · renews Sep 1`,{mt:12,c:C.g1})}
+  else{const opts=PRICE[sel];
+    b+=`<div data-blk="prices" style="margin:${se?14:18}px ${m.G}px 0;display:flex;flex-direction:column;gap:8px">${opts.map(([k,l,pr,sub,tag])=>{const on=P.bill[sel]===k;
+      return `<div data-tap="pbill" data-k="${k}" data-btn="bill-${k}" role="radio" aria-checked="${on}" style="position:relative;min-height:${sub?(se?60:64):(se?50:54)}px;padding:0 ${m.P}px;border-radius:20px;background:${C.s1};box-shadow:inset 0 0 0 ${on?2:1}px ${on?C.t:C.rim};display:flex;align-items:center;gap:12px;box-sizing:border-box">
+        <span style="width:22px;height:22px;border-radius:11px;flex:none;box-sizing:border-box;${on?`background:${C.t};display:grid;place-items:center`:`box-shadow:inset 0 0 0 2px ${C.g3}`}">${on?H.CHECK(13,C.ink,2.6):''}</span>
+        <span style="flex:1;min-width:0"><span style="display:flex;align-items:center;gap:8px"><span style="font:600 15px/20px ${F};color:${C.t}">${l}</span>${tag?`<span style="height:20px;padding:0 7px;border-radius:7px;background:${C.s2};box-shadow:inset 0 0 0 1px ${C.rim2};font:700 11px/20px ${F};color:${C.t};white-space:nowrap">${tag}</span>`:''}</span>${sub?`<span style="display:block;font:500 13px/18px ${F};color:${C.g2};white-space:nowrap">${sub}</span>`:''}</span>
+        <span style="font:700 17px/22px ${U};letter-spacing:-.03em;color:${C.t};${TN}">$${pr}</span></div>`}).join('')}</div>`;
+    /* the trial, as three stops: when you are reminded, when you pay (Strava's timeline, the plan's day-5 review) */
+    if(sel==='coach'&&P.bill.coach==='yearly'){const st=[['Today','Full access'],['Day 5','Reminder'],['Day 7','$89.99']];
+      b+=`<div data-blk="timeline" style="margin:${se?14:16}px ${m.G}px 0;padding:0 4px"><div style="position:relative;height:12px;margin:0 6px"><span style="position:absolute;left:0;right:0;top:5px;height:2px;border-radius:1px;background:${C.track}"></span>${st.map((s,i)=>`<span style="position:absolute;left:${i*50}%;top:0;width:12px;height:12px;margin-left:-6px;border-radius:6px;background:${i?C.bar:C.t}"></span>`).join('')}</div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px">${st.map((s,i)=>`<div style="text-align:${['left','center','right'][i]}"><div style="font:600 13px/18px ${F};color:${i?C.g1:C.t};white-space:nowrap">${s[0]}</div><div style="font:500 13px/18px ${F};color:${C.g2};white-space:nowrap">${s[1]}</div></div>`).join('')}</div></div>`}}
+  b+=`<div data-blk="plinks" style="margin:${se?12:14}px ${m.G}px 0;display:flex;justify-content:center;gap:${se?18:24}px">${[['Restore','prestore'],['Terms','pterms'],['Privacy','pprivacy']].map(([l,t])=>`<span data-tap="${t}" data-hit="44" style="position:relative;height:44px;display:flex;align-items:center;font:600 13px/18px ${F};color:${C.g1}"><span style="position:absolute;inset:0 -10px"></span>${l}</span>`).join('')}</div>`;
+  const keyLabel=mine?'Manage in App Store':sel==='coach'&&P.bill.coach==='yearly'?'Try 7 days free':sel==='plus'&&cur==='coach'?'Switch to Plus':'Continue';
+  const foot=mine||(sel==='plus'&&cur==='coach')?TK.GREY(dv,keyLabel,{tap:'pmanage',h:m.start}):UI.REDKEY(dv,keyLabel.toUpperCase(),{tap:'pbuy',attr:'data-btn="buy"'});
+  return TK.PAGE(dv,{id:'p-plan',title:TIER[sel].n,body:b,foot})}
+UI.route('p-plan',{kind:'page',
+  render(ctx,a={}){return PLAN(ctx,a)},
+  mount(el){TK.titleOnScroll(el)},
+  on:{ptier(el,ctx,a,L){const k=el.dataset.segK;if(k===(a.t||'coach'))return;const r0=L.el.querySelector(`[data-tap="ptier"][data-seg-k="${a.t||'coach'}"]`).getBoundingClientRect();MO().haptic('selection','tier');
+      ctx.replace('p-plan',{...a,t:k},L);MO().segSlide(r0,L.el.querySelector(`[data-tap="ptier"][data-seg-k="${k}"]`))},
+    pbill(el,ctx,a,L){const s=a.t||'coach';if(P.bill[s]===el.dataset.k)return;P.bill[s]=el.dataset.k;MO().haptic('selection','bill');redraw('p-plan',ctx,a,L)},
+    /* the prototype stands in for Apple's purchase sheet: the key confirms, the tier changes, the page goes back to the profile */
+    pbuy(el,ctx,a,L){if(el.dataset.busy)return;el.dataset.busy=1;const s=a.t||'coach';MO().haptic('notification.success','buy');
+      MO().morph(el,{label:s==='coach'&&P.bill.coach==='yearly'?'Trial on':TIER[s].n}).then(()=>{P.tier=s;P.trial=s==='coach'&&P.bill.coach==='yearly'?7:0;ctx.close();
+        ctx.toast(P.trial?'Coach · 7 days free':`${TIER[s].n} is on`,'')})},
+    pmanage(el,ctx){ctx.toast('Opens App Store subscriptions · not in this prototype','')},
+    prestore(el,ctx){const t=tier(ctx);ctx.toast(t==='free'?'No purchases to restore':`${TIER[t].n} is active`,'')},
+    pterms(el,ctx){ctx.open('p-legal',{doc:'terms'})},pprivacy(el,ctx){ctx.open('p-legal',{doc:'privacy'})}}});
+
+/* ================================================================== edit photo and name */
+UI.route('p-edit',{kind:'page',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv),av=dv.se?96:112;
+    let b=`<div data-blk="bigav" style="margin:${dv.se?4:12}px ${m.G}px 0;display:flex;flex-direction:column;align-items:center">
+      <span data-tap="pphoto" data-btn="photo" style="position:relative;width:${av}px;height:${av}px;border-radius:50%;background:${C.s2};box-shadow:inset 0 0 0 1px ${C.rim2};display:grid;place-items:center"><span data-avi style="font:700 ${Math.round(av*.4)}px/1 ${U};letter-spacing:-.03em;color:${C.t}">${root.BPROF.initial()}</span></span>
+      <div style="margin-top:14px;width:100%">${TK.GREY(dv,'Choose photo',{tap:'pphoto',h:44})}</div></div>`;
+    b+=TK.SEC(dv,'Name',{mt:dv.se?20:24})+`<div data-blk="name" style="margin:8px ${m.G}px 0"><input data-pin="name" value="${TK.esc(P.name)}" maxlength="40" autocomplete="off" placeholder="Your name" style="width:100%;height:${dv.se?48:52}px;box-sizing:border-box;padding:0 16px;border:0;outline:0;border-radius:14px;background:${C.s1};box-shadow:inset 0 0 0 1px ${C.rim2};font:600 17px/22px ${F};color:${C.t};caret-color:${C.red}"></div>`;
+    b+=FOOT(dv,'Photo and name stay on this phone',12);
+    return TK.PAGE(dv,{id:'p-edit',title:'Edit profile',body:b,foot:UI.REDKEY(dv,'SAVE',{tap:'psave'})})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{pphoto(el,ctx){ctx.toast('Opens Photos · not in this prototype','')},
+    psave(el,ctx,a,L){if(el.dataset.busy)return;const v=L.el.querySelector('[data-pin="name"]').value.trim();if(!v){ctx.toast('Add a name first','');return}el.dataset.busy=1;P.name=v.slice(0,40);
+      MO().haptic('notification.success','saved');document.querySelectorAll('[data-avi]').forEach(e=>e.textContent=root.BPROF.initial());
+      MO().morph(el,{label:'Saved'}).then(()=>ctx.close())}}});
+
+/* ================================================================== workout */
+UI.route('p-workout',{kind:'page',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv);
+    let b=TK.TITLE(dv,{label:'Settings',title:'Workout'});
+    b+=TK.SEC(dv,'Rest',{mt:dv.se?14:18})+BLK('rest',
+      CROW(dv,{label:'Rest timer',ctrl:TK.STEP('rest',mmss(P.rest),{min:60,max:300,d:15,w:56}),id:'rest',h:m.row2})
+      +SWROW(dv,'autoRest','Start rest on tick',P.autoRest,{last:true}));
+    b+=TK.SEC(dv,'Logging')+BLK('logging',
+      SWROW(dv,'countdown','Countdown at Start',P.countdown)+SWROW(dv,'warm','Offer warm-up sets',P.warm)+SWROW(dv,'rpe','Log effort (RPE)',P.rpe,{last:true}));
+    b+=TK.SEC(dv,'Coach')+BLK('coachset',
+      SWROW(dv,'hints','Coach hints',P.hints)+CROW(dv,{label:'Voice',ctrl:UI.SEG([['plain','Plain'],['raw','Raw']],P.voice,{tap:'pvoice',w:SEGW(dv,2)+'px'}),last:true,id:'voice',h:m.row2}));
+    b+=FOOT(dv,'A routine’s own rest comes first');
+    return TK.PAGE(dv,{id:'p-workout',title:'Workout',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{psw:SW,step:STEPPER('p-workout'),pvoice:SEGSET('p-workout','voice','pvoice')}});
+function SW(el,ctx){const k=el.dataset.k;P[k]=!P[k];MO().haptic('selection','switch');flipSwitch(el,P[k])}
+function STEPPER(route){return (el,ctx,a,L)=>{const k=el.dataset.k,v=Math.max(+el.dataset.min,Math.min(+el.dataset.max,P[k]+(+el.dataset.d)));if(v===P[k])return;
+  const o=L.el.querySelector(`[data-stepv="${k}"]`).firstChild.textContent;P[k]=v;MO().haptic('selection','step');redraw(route,ctx,a,L);
+  const e=L.el.querySelector(`[data-stepv="${k}"]`);if(e&&e.firstChild){const s=document.createElement('span');s.textContent=e.firstChild.textContent;e.firstChild.replaceWith(s);MO().rollFrom(s,o)}}}
+function SEGSET(route,key,tap,conv=v=>v){return (el,ctx,a,L)=>{const k=conv(el.dataset.segK);if(String(k)===String(P[key]))return;const r0=L.el.querySelector(`[data-tap="${tap}"][data-seg-k="${P[key]}"]`).getBoundingClientRect();
+  P[key]=k;MO().haptic('selection','seg');redraw(route,ctx,a,L);MO().segSlide(r0,L.el.querySelector(`[data-tap="${tap}"][data-seg-k="${k}"]`))}}
+
+/* ================================================================== default progression (Plus; Coach sets its own plans; Free has the starter rule) */
+UI.route('p-prog',{kind:'page',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv),t=tier(ctx),f=t==='free',p=TD.DEFAULT,U0=u(ctx);
+    let b=TK.TITLE(dv,{label:f?'Free · starter rule':'For your own routines',title:'Progression'});
+    if(f){b+=TK.CARD(dv,TK.LABEL('Every lift','')+`<div style="margin-top:6px;font:700 ${dv.se?17:20}px/26px ${U};letter-spacing:-.03em;color:${C.t}">All sets land → +${trim(W(ctx,5))} ${U0}</div>`,{id:'starter',mt:dv.se?12:16})
+      +`<div style="margin:12px ${m.G}px 0;display:flex;align-items:center;gap:8px">${TK.PLUS()}<span style="font:500 13px/18px ${F};color:${C.g2}">Your own rule</span></div>`}
+    const ROWS=[['min','Fewest reps',p.min,{min:1,max:p.max}],['max','Most reps',p.max,{min:p.min,max:30}],['addReps','Reps to add',`+${p.addReps}`,{min:0,max:5}],['addW','Weight to add',`+${trim(W(ctx,p.addW))}`,{min:0,max:20,d:2.5,unit:U0}]];
+    b+=BLK('steppers',ROWS.map(([k,l,v,o],i)=>CROW(dv,{label:l,ctrl:TK.STEP(k,v,{d:1,...o,lock:f}),last:i===3,id:k,h:m.row2,c:f?C.g1:C.t})).join(''),f?4:dv.se?10:14);
+    if(!f){const lad=root.PDC.ladder(p,100,p.min,4);
+      b+=`<div data-card data-blk="ladder" style="margin:${dv.se?10:12}px ${m.G}px 0;${H.SURF(20)};padding:${m.P-2}px ${m.P}px ${m.P}px">${TK.LABEL('If every set lands','')}
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px">${lad.map(([w,r],i)=>`<div style="min-width:0"><div style="font:500 11px/14px ${F};color:${C.g2}">${['Next','Then','Then','Then'][i]}</div><div style="margin-top:2px;white-space:nowrap"><span style="font:700 17px/22px ${U};letter-spacing:-.03em;color:${i&&w>lad[i-1][0]?C.green:C.t};${TN}">${trim(W(ctx,w))}</span><span style="font:600 13px/22px ${F};color:${C.g2};${TN}"> × ${r}</span></div></div>`).join('')}</div></div>`;
+      if(t==='coach')b+=FOOT(dv,'Coach plans set their own',12)}
+    return TK.PAGE(dv,{id:'p-prog',title:'Progression',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{step(el,ctx,a,L){const k=el.dataset.k,p=TD.DEFAULT,d=+el.dataset.d*(k==='addW'&&kg(ctx)?1/0.45359/2:1),v=Math.max(+el.dataset.min,Math.min(+el.dataset.max,+(p[k]+d).toFixed(2)));if(v===p[k])return;
+      const o=L.el.querySelector(`[data-stepv="${k}"]`).firstChild.textContent;p[k]=v;MO().haptic('selection','step');redraw('p-prog',ctx,a,L);const e=L.el.querySelector(`[data-stepv="${k}"]`);if(e&&e.firstChild){const s=document.createElement('span');s.textContent=e.firstChild.textContent;e.firstChild.replaceWith(s);MO().rollFrom(s,o)}},
+    locked(el,ctx){ctx.toast('Your own progression comes with Plus','')}}});
+
+/* ================================================================== equipment */
+const CHIP=(on,label,attr,dim=false)=>`<span ${attr} data-hit="44" role="checkbox" aria-checked="${on}" style="position:relative;height:36px;min-width:52px;padding:0 12px;box-sizing:border-box;border-radius:18px;display:flex;align-items:center;justify-content:center;font:600 15px/1 ${F};white-space:nowrap;${TN};${on?`background:${C.t};color:${C.ink}`:`background:${C.s2};color:${dim?C.g2:C.t};box-shadow:inset 0 1px 0 ${C.top},inset 0 0 0 1px ${C.rim2}`}"><span style="position:absolute;inset:-4px -2px"></span>${label}</span>`;
+UI.route('p-equip',{kind:'page',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv),K=kg(ctx),U0=u(ctx);
+    const bars=K?[20,15,10]:[45,35,33,25,15],bar=K?P.barKg:P.bar,offered=K?[25,20,15,10,5,2.5,1.25]:[45,35,25,10,5,2.5],own=platesOf(ctx),rk=K?RACKS_KG:RACKS,ri=Math.min(P.rack,rk.length-1);
+    let b=TK.TITLE(dv,{label:'Your kit',title:'Equipment'});
+    b+=TK.SEC(dv,'Where you train',{mt:dv.se?14:18})+`<div data-blk="kit" style="margin:10px ${m.G}px 0">${UI.SEG([['gym','Gym'],['db','Dumbbells'],['bands','Bands'],['bw','Body']],P.kit,{tap:'pkit'})}</div>`;
+    b+=TK.SEC(dv,'Bar',{note:`${trim(bar)} ${U0}`})+`<div data-blk="bars" style="margin:10px ${m.G}px 0;display:flex;flex-wrap:wrap;gap:8px">${bars.map(x=>CHIP(x===bar,trim(x),`data-tap="pbar" data-v="${x}"`)).join('')}</div>`;
+    const jump=Math.min(...own)*2;
+    b+=TK.SEC(dv,'Plates you own',{note:`per side · jump ${trim(jump)} ${U0}`})+`<div data-blk="plates" style="margin:10px ${m.G}px 0;display:flex;flex-wrap:wrap;gap:8px">${offered.map(x=>CHIP(own.includes(x),trim(x),`data-tap="pplate" data-v="${x}"`)).join('')}</div>`;
+    b+=TK.SEC(dv,'Stacks')+BLK('stacks',
+      CROW(dv,{label:'Dumbbells',ctrl:VAL(`${rk[ri][0]} · ${rk[ri][1]}`),tap:'prack',id:'rack',h:m.row2})
+      +CROW(dv,{label:'Cable pin',ctrl:UI.SEG([[5,K?'2.5':'5'],[10,K?'5':'10'],[15,K?'7.5':'15']],P.cable,{tap:'pcable',w:SEGW(dv,3)+'px'}),id:'cable',h:m.row2})
+      +CROW(dv,{label:'Machine pin',ctrl:UI.SEG([[5,K?'2.5':'5'],[10,K?'5':'10'],[20,K?'10':'20']],P.machine,{tap:'pmachine',w:SEGW(dv,3)+'px'}),last:true,id:'machine',h:m.row2}));
+    return TK.PAGE(dv,{id:'p-equip',title:'Equipment',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{pkit:SEGSET('p-equip','kit','pkit'),pcable:SEGSET('p-equip','cable','pcable',Number),pmachine:SEGSET('p-equip','machine','pmachine',Number),
+    pbar(el,ctx,a,L){const v=+el.dataset.v;if(kg(ctx))P.barKg=v;else P.bar=v;MO().haptic('selection','bar');redraw('p-equip',ctx,a,L)},
+    pplate(el,ctx,a,L){const v=+el.dataset.v,own=platesOf(ctx),i=own.indexOf(v);if(i>=0){if(own.length===1){ctx.toast('Keep at least one size','');return}own.splice(i,1)}else{own.push(v);own.sort((x,y)=>y-x)}MO().haptic('selection','plate');redraw('p-equip',ctx,a,L)},
+    prack(el,ctx,a,L){const n=(kg(ctx)?RACKS_KG:RACKS).length;P.rack=(Math.min(P.rack,n-1)+1)%n;MO().haptic('selection','rack');redraw('p-equip',ctx,a,L)}}});
+
+/* ================================================================== body basics (used by the calculators; age lives only in the calculator) */
+UI.route('p-body',{kind:'page',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv),lb=trendLb(),K=kg(ctx),ES=root.THEALTH?root.THEALTH.ES:TD.ENERGY;
+    let b=TK.TITLE(dv,{label:'For the calculators',title:'Body'});
+    b+=BLK('bodyrows',
+      CROW(dv,{label:'Height',ctrl:TK.STEP('ht',K?`${htCm()}`:htTxt(),{min:54,max:84,w:64,unit:K?'cm':''}),id:'ht',h:m.row2})
+      +CROW(dv,{label:'Weight',ctrl:VAL(lb?`${(K?lb*.45359:lb).toFixed(1)} ${u(ctx)}`:'Add'),tap:'open',attr:`data-route="bodyweight" data-arg="${TK.arg(lb?{}:{sheet:'weighin'})}"`,id:'weight',h:m.row2})
+      +CROW(dv,{label:'Sex',ctrl:UI.SEG([['m','Male'],['f','Female'],['x','Skip']],ES.sex,{tap:'psex',w:SEGW(dv,3)+'px'}),last:true,id:'sex',h:m.row2}),dv.se?10:14);
+
+    b+=TK.SEC(dv,'Calculators')+BLK('calcs',TK.ROW(dv,{glyph:null,title:'Maintenance',route:'h-energy',arg:{},id:'energy'})+TK.ROW(dv,{glyph:null,title:'Your numbers',val:'Protein, BMI',route:'h-numbers',arg:{},last:true,id:'numbers'}));
+    return TK.PAGE(dv,{id:'p-body',title:'Body',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  onTop(el,ctx,a,L){redraw('p-body',ctx,a,L)},
+  on:{step(el,ctx,a,L){const v=Math.max(54,Math.min(84,TD.ENERGY.ht+(+el.dataset.d)));if(v===TD.ENERGY.ht)return;TD.ENERGY.ht=v;if(root.THEALTH)root.THEALTH.ES.ht=v;MO().haptic('selection','step');redraw('p-body',ctx,a,L)},
+    psex(el,ctx,a,L){const ES=root.THEALTH?root.THEALTH.ES:TD.ENERGY,k=el.dataset.segK;if(k===ES.sex)return;const r0=L.el.querySelector(`[data-tap="psex"][data-seg-k="${ES.sex}"]`).getBoundingClientRect();ES.sex=k;TD.ENERGY.sex=k;
+      MO().haptic('selection','seg');redraw('p-body',ctx,a,L);MO().segSlide(r0,L.el.querySelector(`[data-tap="psex"][data-seg-k="${k}"]`))}}});
+
+/* ================================================================== notifications */
+UI.route('p-notify',{kind:'page',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv);
+    let b=TK.TITLE(dv,{label:`${notifOn()} of 4 on`,title:'Notifications'});
+    b+=BLK('nlist',NOTIFS.map(([k,l],i)=>CROW(dv,{label:l,ctrl:TK.SW(P.notif[k]),tap:'pnsw',attr:`data-k="${k}" role="switch" aria-checked="${P.notif[k]}"`,id:k,last:i===3&&!P.notif.reminder})
+      +(k==='reminder'&&P.notif.reminder?CROW(dv,{label:'Reminder time',ctrl:TK.STEP('remind',remindTxt(),{min:7*60,max:21*60,d:30,w:dv.se?72:80}),id:'remind',h:m.row2,c:C.g1}):'')).join(''),dv.se?10:14);
+    if(P.voice==='raw')b+=TK.SEC(dv,'Voice')+BLK('nraw',SWROW(dv,'rawNotif','Raw on the Lock Screen',P.rawNotif,{last:true}));
+    b+=FOOT(dv,'Only between 7 AM and 9 PM',12);
+    return TK.PAGE(dv,{id:'p-notify',title:'Notifications',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{pnsw(el,ctx,a,L){const k=el.dataset.k;P.notif[k]=!P.notif[k];MO().haptic('selection','switch');redraw('p-notify',ctx,a,L)},
+    psw:SW,
+    step(el,ctx,a,L){const v=Math.max(7*60,Math.min(21*60,P.remind+(+el.dataset.d)));if(v===P.remind)return;P.remind=v;MO().haptic('selection','step');redraw('p-notify',ctx,a,L)}}});
+
+/* ================================================================== sounds and haptics */
+UI.route('p-feel',{kind:'page',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv);
+    let b=TK.TITLE(dv,{label:'Follows the Silent switch',title:'Sounds and haptics'});
+    b+=BLK('feel',SWROW(dv,'sounds','Sounds',P.sounds)+SWROW(dv,'haptics','Haptics',P.haptics,{last:true}),dv.se?10:14);
+    b+=TK.SEC(dv,'Rest timer sound')+BLK('rsound',SOUNDS.map(([k,l],i)=>CROW(dv,{label:l,ctrl:P.sound===k?`<span style="margin-right:2px">${H.CHECK(18,C.t,2.6)}</span>`:'',tap:'psound',attr:`data-k="${k}" role="radio" aria-checked="${P.sound===k}"`,id:'snd-'+k})).join('')
+      +CROW(dv,{label:'Volume',ctrl:UI.SEG([[0,'Low'],[1,'Normal'],[2,'High']],P.vol,{tap:'pvol',w:(dv.se?186:204)+'px'}),last:true,id:'vol',h:m.row2}));
+    b+=TK.SEC(dv,'On Silent')+BLK('alarm',SWROW(dv,'alarm','Ring like an alarm',P.alarm)+CROW(dv,{label:'Let Bruut through Focus',ctrl:VAL(''),tap:'pfocus',last:true,id:'focus'}));
+    return TK.PAGE(dv,{id:'p-feel',title:'Sounds and haptics',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{psw:SW,pvol:SEGSET('p-feel','vol','pvol',Number),
+    psound(el,ctx,a,L){P.sound=el.dataset.k;MO().haptic('selection','sound');redraw('p-feel',ctx,a,L);ctx.toast(`${SOUNDS.find(s=>s[0]===P.sound)[1]} · plays it`,'')},
+    pfocus(el,ctx){ctx.toast('Opens iOS Focus settings · not in this prototype','')}}});
+
+/* ================================================================== Lock Screen (the Live Activity and Log set) */
+function LIVE(ctx){const dv=ctx.dv,m=TK.M(dv),on=P.live,w=W(ctx,165);
+  const inner=on?`<div style="display:flex;align-items:center;gap:10px">${H.MARK(22,13,C.red)}<span style="flex:1;font:600 13px/18px ${F};color:${C.g1}">Push Day · Lift 1 of 6</span>${P.lockRest?`<span style="font:700 15px/20px ${U};color:${C.t};${TN}">1:48</span>`:''}</div>
+      <div style="margin-top:8px;display:flex;align-items:baseline;gap:8px"><span style="font:700 ${dv.se?20:22}px/28px ${U};letter-spacing:-.03em;color:${C.t}">Bench Press</span></div>
+      <div style="font:500 13px/18px ${F};color:${C.g1};${TN}">Set 2 of 3 · ${trim(w)} ${u(ctx)} × 5</div>
+      ${P.lockLog?`<div style="margin-top:12px;height:44px;border-radius:22px;background:${C.t};color:${C.ink};display:flex;align-items:center;justify-content:center;font:700 15px/1 ${F}">Log set 2</div>`:''}`
+    :`<div style="height:${dv.se?60:72}px;display:grid;place-items:center;font:600 13px/18px ${F};color:${C.g2}">Off</div>`;
+  return `<div data-blk="livepreview" style="margin:${dv.se?12:16}px ${m.G}px 0;padding:${dv.se?14:18}px ${dv.se?12:14}px;border-radius:24px;background:linear-gradient(#1A1A1A,#0E0E0E);box-sizing:border-box">
+    <div style="text-align:center;font:600 ${dv.se?40:48}px/1 ${F};letter-spacing:-.02em;color:rgba(242,242,242,.88);${TN}">9:41</div>
+    <div style="margin-top:${dv.se?12:16}px;padding:14px;border-radius:20px;background:rgba(12,12,12,.86);box-shadow:inset 0 0 0 1px ${C.rim2}">${inner}</div></div>`}
+UI.route('p-lock',{kind:'page',
+  render(ctx){const dv=ctx.dv;
+    let b=TK.TITLE(dv,{label:'While you train',title:'Lock Screen'})+LIVE(ctx);
+    b+=BLK('lockset',SWROW(dv,'live','Live Activity',P.live)+SWROW(dv,'lockLog','Log set without unlocking',P.lockLog,{lock:!P.live})+SWROW(dv,'lockRest','Rest countdown',P.lockRest,{last:true,lock:!P.live}),dv.se?10:14);
+    return TK.PAGE(dv,{id:'p-lock',title:'Lock Screen',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{psw(el,ctx,a,L){const k=el.dataset.k;P[k]=!P[k];MO().haptic('selection','switch');redraw('p-lock',ctx,a,L)},
+    plock(el,ctx){ctx.toast('Turn on Live Activity first','')}}});
+
+/* ================================================================== appearance (app icon, strength levels, celebrations) */
+const ICONTILE=(dv,[k,n,bg,fg],on,s)=>`<div data-tap="picon" data-k="${k}" role="radio" aria-checked="${on}" style="position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0">
+  <span style="position:relative;width:${s}px;height:${s}px;border-radius:${Math.round(s*.225)}px;background:${bg};display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)${on?`,0 0 0 2px ${C.page},0 0 0 4px ${C.t}`:''}">${H.MARK(Math.round(s*.5),Math.round(s*.5*330/540),fg)}</span>
+  <span style="font:${on?600:500} 13px/18px ${F};color:${on?C.t:C.g1};white-space:nowrap">${n}</span></div>`;
+UI.route('p-look',{kind:'page',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv),s=dv.se?58:64;
+    let b=TK.TITLE(dv,{label:'Dark, always',title:'Appearance'});
+    b+=TK.SEC(dv,'App icon',{mt:dv.se?14:18})+`<div data-blk="icons" style="margin:12px ${m.G}px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:${dv.se?14:16}px">${ICONS.map(i=>ICONTILE(dv,i,P.icon===i[0],s)).join('')}</div>`;
+    b+=TK.SEC(dv,'Show')+BLK('show',SWROW(dv,'levels','Strength levels',P.levels)+SWROW(dv,'celebrate','Celebrations',P.celebrate,{last:true}));
+    return TK.PAGE(dv,{id:'p-look',title:'Appearance',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{psw:SW,picon(el,ctx,a,L){const k=el.dataset.k;if(k===P.icon)return;P.icon=k;MO().haptic('selection','icon');redraw('p-look',ctx,a,L);ctx.toast(`${ICONS.find(i=>i[0]===k)[1]} icon`,'')}}});
+
+/* ================================================================== backup (a file you keep; no account, no cloud) */
+UI.route('p-backup',{kind:'page',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv),f=facts(ctx);
+    let b=TK.TITLE(dv,{label:P.lastBackup?`Last · ${P.lastBackup}`:'No backup yet',labelC:P.lastBackup?C.green:C.g2,title:'Backup'});
+    b+=TK.CARD(dv,TK.LABEL('In the file','')+`<div style="display:flex;gap:12px;margin-top:6px">${[[f.workouts,'workouts'],[TD.ROUTINES.filter(r=>r.mine).length,'routines'],['All','settings']].map(([v,l])=>`<div style="flex:1;min-width:0"><div style="font:700 ${dv.se?20:22}px/28px ${U};letter-spacing:-.03em;color:${C.t};${TN}">${v}</div><div style="font:500 13px/18px ${F};color:${C.g2}">${l}</div></div>`).join('')}</div>`,{id:'bfile',mt:dv.se?12:16});
+    b+=`<div data-blk="bkeys" style="margin:${dv.se?14:16}px ${m.G}px 0;display:flex;flex-direction:column;gap:10px">${TK.GREY(dv,'Save a backup',{tap:'pbsave',icon:GL.box(16,C.t),attr:'data-btn="bsave"'})}${TK.GREY(dv,'Restore from a file',{tap:'open',attr:`data-route="p-confirm" data-arg="${TK.arg({k:'restore'})}" data-btn="brestore"`,icon:GL.restore(16,C.t)})}</div>`;
+    b+=FOOT(dv,'You choose where it goes',12);
+    return TK.PAGE(dv,{id:'p-backup',title:'Backup',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{pbsave(el,ctx,a,L){if(el.dataset.busy)return;el.dataset.busy=1;MO().haptic('notification.success','saved');MO().morph(el,{label:'Saved'}).then(()=>{P.lastBackup='Today 9:41';redraw('p-backup',ctx,a,L);ctx.toast('Opens Files to save · not in this prototype','')})}}});
+
+/* ================================================================== import (Strong, Hevy, a Bruut backup) */
+UI.route('p-import',{kind:'page',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv);
+    let b=TK.TITLE(dv,{label:'From a file',title:'Import'});
+    b+=BLK('sources',[['strong','Strong','CSV'],['hevy','Hevy','CSV'],['bruut','Bruut backup','File']].map(([k,l,v],i)=>TK.ROW(dv,{glyph:null,title:l,val:v,tap:'pimport',attr:`data-k="${k}"`,last:i===2,id:'imp-'+k})).join(''),dv.se?10:14);
+    b+=TK.SEC(dv,'After import')+BLK('impopt',SWROW(dv,'importRoutines','Newest 4 as routines',P.importRoutines,{last:true}));
+    b+=FOOT(dv,'Records and history come too',8);
+    return TK.PAGE(dv,{id:'p-import',title:'Import',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{psw:SW,pimport(el,ctx){ctx.toast('Opens Files · not in this prototype','')}}});
+
+/* ================================================================== privacy and terms (the facts, not the document) */
+UI.route('p-legal',{kind:'page',
+  render(ctx,a={}){const dv=ctx.dv,m=TK.M(dv),pv=a.doc!=='terms';
+    const rows=pv?[[GL.lock,'On this phone','Workouts, body, settings'],[GL.person,'No account','Nothing to sign in to'],[GL.shield,'No ads, no tracking','Nothing is sold'],[TK.GL.heart,'Apple Health','Only what you allow']]
+      :[[GL.doc,'Apple’s standard terms','App Store licence'],[GL.star,'Subscriptions','Cancel any time in Settings'],[GL.restore,'Refunds','Through Apple']];
+    let b=TK.TITLE(dv,{label:pv?'Privacy':'Terms',title:pv?'Your data':'Terms of use'});
+    b+=BLK('facts',rows.map(([g,t,s],i)=>{const gx=m.X1-m.G;return `<div data-row style="position:relative;margin:0 ${m.G}px;min-height:${m.row2}px;display:flex;align-items:center;gap:${gx-m.icon}px"><span style="width:${m.icon}px;display:grid;place-items:center;flex:none">${g(22,C.g1)}</span><div style="flex:1;min-width:0;padding:9px 0"><div style="font:600 15px/20px ${F};color:${C.t}">${t}</div><div style="font:500 13px/18px ${F};color:${C.g2}">${s}</div></div>${i<rows.length-1?hair(gx):''}</div>`}).join(''),dv.se?10:14);
+    b+=`<div style="margin:${dv.se?16:20}px ${m.G}px 0">${TK.GREY(dv,pv?'Read the full policy':'Read the full terms',{tap:'pdoc',h:48})}</div>`;
+    return TK.PAGE(dv,{id:'p-legal',title:pv?'Privacy':'Terms of use',body:b})},
+  mount(el){TK.titleOnScroll(el)},
+  on:{pdoc(el,ctx){ctx.toast('Opens the web page · not in this prototype','')}}});
+
+/* ================================================================== export (a short confirmation, a sheet) */
+UI.route('p-export',{kind:'sheet',
+  render(ctx){const dv=ctx.dv,m=TK.M(dv),f=facts(ctx);
+    const body=`<div data-blk="exp" style="margin:4px ${m.G}px 0;display:flex;gap:12px">${[[f.workouts,'workouts'],[f.workouts?fmt(f.workouts*17):0,'sets'],['CSV','file']].map(([v,l])=>`<div style="flex:1;min-width:0"><div style="font:700 ${dv.se?20:22}px/28px ${U};letter-spacing:-.03em;color:${C.t};${TN}">${v}</div><div style="font:500 13px/18px ${F};color:${C.g2}">${l}</div></div>`).join('')}</div>
+      ${TK.NOTE(dv,'With notes, in lb and kg',{mt:12})}`;
+    return UI.SHEET(dv,{id:'p-export',title:'Export workouts',right:'Cancel',body,foot:f.workouts?UI.REDKEY(dv,'EXPORT',{tap:'pexport'}):TK.GREY(dv,'Nothing to export yet',{tap:'close',h:m.start})})},
+  on:{pexport(el,ctx){if(el.dataset.busy)return;el.dataset.busy=1;MO().morph(el,{label:'Ready'}).then(()=>{ctx.close();ctx.toast('Opens the share sheet · not in this prototype','')})}}});
+
+/* ================================================================== confirmations: erase, reset, restore (grey key; first tap turns it red, the second does it) */
+const CONF={erase:['Erase all data?','Everything on this phone','Apple Health keeps its copy','Erase','Tap again to erase'],
+  reset:['Reset settings?','Back to how they started','Workouts and records stay','Reset','Tap again to reset'],
+  restore:['Restore a backup?','Replaces this phone’s data','Pick the file next','Restore','Tap again to restore']};
+UI.route('p-confirm',{kind:'sheet',
+  render(ctx,a={}){const dv=ctx.dv,m=TK.M(dv),c=CONF[a.k]||CONF.erase,armed=!!a.armed;
+    const body=`<div data-blk="conf" style="margin:2px ${m.G}px 0"><div style="font:600 15px/20px ${F};color:${C.t}">${c[1]}</div><div style="margin-top:2px;font:500 13px/18px ${F};color:${C.g2}">${c[2]}</div></div>`;
+    const key=armed?`<div data-key="red" data-tap="pdo" data-btn="confirm" style="height:${m.start}px;border-radius:${m.start/2}px;background:${C.red};color:${C.ink};display:flex;align-items:center;justify-content:center;font:700 17px/1 ${F}">${c[4]}</div>`
+      :TK.GREY(dv,c[3],{tap:'parm',h:m.start,c:C.redT,attr:'data-btn="confirm"'});
+    return UI.SHEET(dv,{id:'p-confirm',title:c[0],right:'Cancel',body,foot:key})},
+  on:{parm(el,ctx,a,L){MO().haptic('impact.medium','arm');ctx.replace('p-confirm',{...a,armed:true},L);const k=L.el.querySelector('[data-btn="confirm"]');if(k)MO().anim(k,[{transform:'scale(.97)'},{transform:'none'}],'confirm')},
+    pdo(el,ctx,a){MO().haptic('notification.warning','confirm');ctx.close();
+      if(a.k==='reset'){const keep=JSON.parse(JSON.stringify(P));Object.assign(P,JSON.parse(JSON.stringify(DEF)),{name:P.name,lastBackup:P.lastBackup});const T=root.BRUUT.top;if(T&&T.name==='profile')root.BRUUT.replace('profile',{},T);
+        ctx.toast('Settings reset','Undo',()=>{Object.assign(P,keep);const T2=root.BRUUT.top;if(T2&&T2.name==='profile')root.BRUUT.replace('profile',{},T2)})}
+      else if(a.k==='restore')ctx.toast('Opens Files · not in this prototype','');
+      else ctx.toast('Prototype · nothing erased','')}}});
+
+root.PPROF={P,DEF,GL,TIER};
+})(typeof window!=='undefined'?window:globalThis);
+
 HOME.setMark('data:image/png;base64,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QgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEEEIIIYQQQgghhBBCCCGEYMD8/98npB2O/m0jAAAAAElFTkSuQmCC');
 </script>
 <script>
@@ -4934,7 +5355,9 @@ scr.addEventListener('click',e=>{if(performance.now()-dragged<250)return;
   else if(k==='more'||k==='opendone'||k==='openworkout')open('workout',{day:sel});
   else if(k==='share')toast('Shares the record','');
   else if(k==='connect')open('steps',{});else if(k==='addw')open('bodyweight',{sheet:'weighin'});else if(k==='progress')tabTap('prog');
-  else if(k==='next')open('workout',{day:sel+1})});
+  else if(k==='next')open('workout',{day:sel+1});
+  /* profile-v1: the avatar (and any plain link on Home) opens its route */
+  else if(k==='open')open(t.dataset.route,JSON.parse(t.dataset.arg||'{}'))});
 /* long-press a tile: it lifts and its menu opens (size, its own option, hide, Edit Home) */
 let lpT=null;
 scr.addEventListener('pointerdown',e=>{if(stack.length)return;const t=e.target.closest('[data-tile]');if(!t||t.dataset.tile==='workout'||e.target.closest('[data-btn]'))return;clearTimeout(lpT);const x0=e.clientX,y0=e.clientY;
@@ -5000,7 +5423,10 @@ function tabTap(k){MO.haptic('selection','tab');if(k==='home'){const was=tab==='
   if(T&&T.name===name){if(stack.length>1){while(stack.length>2)closeTop({anim:false});closeTop();tabTop(T.el)}else tabTop(T.el,true);navTo(k);return}
   if(T){while(stack.length>1)closeTop({anim:false});replace(name,{},T);tabTop(T.el);T.el.style.zIndex=18;syncOpen();if(!still){MO.anim(T.el,[{opacity:0},{opacity:1}],'settle');MO.rise(T.el,{dir:'up'});setTimeout(()=>{if(T.el.isConnected&&T.name===name)MO.drawCharts(T.el)},150)}navTo(k);return}
   closeAll();open(name,{});const N=tabLayer();if(N)tabTop(N.el);tabTop(scroller);navTo(k)}
-window.BRUUT.tab=tabTap;window.BRUUT.navTo=navTo;Object.defineProperty(window.BRUUT,'tabName',{get:()=>tab});
+window.BRUUT.tab=tabTap;
+/* profile-v1: Units in Profile switch every weight in the app (Home, the tabs, every open page; B's body pages keep their own unit, set with it) */
+window.BRUUT.setUnit=u=>{UNIT=u==='kg'?'kg':'lb';if(window.BNAV&&BNAV.state&&BNAV.state.body)BNAV.state.body.unit=UNIT;rerender()};
+window.BRUUT.navTo=navTo;Object.defineProperty(window.BRUUT,'tabName',{get:()=>tab});
 
 /* ---------- what the flows change on Home ---------- */
 /* pages-v3 · Finish: the workout shrinks back into the day's card, and Home shows what changed, in order (motion.md "finish"):
@@ -5105,6 +5531,8 @@ const BRUUT=()=>window.BRUUT;
 const scnKey=P.scn.key,init={steps:q.get('sps')||'',water:q.get('wps')||'',body:q.get('bps')||''};
 if(scnKey==='first'){init.steps=init.steps||'nohealth';init.water=init.water||'empty';init.body=init.body||'empty'}
 const S=PD.makeState(init);
+/* profile-v1: ?unit=kg reaches the body weight too (the profile's unit switch sets it live through BRUUT.setUnit) */
+if(q.get('unit')==='kg'&&S.body)S.body.unit='kg';
 if(scnKey==='done'&&!init.steps&&!init.water){S.nowMin=19*60+18;S.steps.hours=[0,0,0,0,0,0,140,1180,720,610,380,420,1010,560,300,340,520,1460,1480,0,0,0,0,0];S.steps.miles=4.3;S.steps.floors=8;
   S.water.entries=[[6*60+50,12],[8*60+40,12],[10*60+15,12],[12*60+30,16],[15*60+5,12],[18*60+40,12]].map(([m,oz],i)=>({id:'d'+(i+1),k:S.today,min:m,ml:oz*OZ}))}
 const ROUTE={steps:'steps',water:'water',body:'bodyweight',weighins:'weighins'},BNAME={steps:'steps',water:'water',bodyweight:'body',weighins:'weighins'};

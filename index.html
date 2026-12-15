@@ -1755,7 +1755,7 @@ function STATS(ctx){const S=LG.S,X=LM(ctx.dv),c=LG.counts(S),un=u(ctx),vol=Math.
   return `<div data-lgstats style="position:absolute;left:${X.G}px;right:${X.G}px;overflow:hidden;top:${X.statTop}px;height:${X.statH}px;display:flex;align-items:flex-start;gap:${X.se?12:16}px;z-index:4">
     ${col('DURATION',big(LG.clock(LG.elapsed(S)),'data-lgclock'))}${col('VOLUME',big(H.fmt(vol),'data-lgvol')+sm(un))}${col('SETS',big(c.done,'data-lgsets')+sm('of')+big(c.tot))}
     <span style="flex:1"></span><div data-lgplates style="align-self:center;margin-top:${X.se?2:4}px;flex:none;display:flex">${PLATES(ctx)}</div></div>`}
-function HEAD(ctx){const dv=ctx.dv,X=LM(dv),m=X.m,S=LG.S,d=ctx.dayAt(S.day),red=q.get('finish')==='red';
+function HEAD(ctx){const dv=ctx.dv,X=LM(dv),m=X.m,S=LG.S,d=ctx.dayAt(S.day),red=q.get('finish')!=='white';
   const fin=red?`background:${C.red};color:${C.ink};box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.14);font:800 13px/1 ${F};letter-spacing:.1em`:`background:${C.t};color:${C.ink};font:600 15px/1 ${F}`;
   return `<div data-lghead-bg style="position:absolute;left:0;right:0;top:0;height:${X.headB}px;background:${C.page};z-index:3"></div>
     <div data-lghead-fade style="position:absolute;left:0;right:0;top:${X.headB}px;height:22px;background:linear-gradient(${C.page} 0,${C.page} 9px,rgba(9,9,10,0));z-index:3;pointer-events:none"></div>
